@@ -110,4 +110,12 @@ Suggestions and feedback are welcome through [GitHub Issues](https://github.com/
 
 ## License
 
-Otherlist is intended to be released under the GNU Affero General Public License v3.0 (AGPL-3.0). The official license file will be added before the first release.
+Otherlist is released under the [MIT License](LICENSE).
+
+## Development preview
+
+Run `cargo run` with a current stable Rust toolchain, or `docker compose up --build`. Visit `http://localhost:8080`. This preview includes the application shell, theme switching and database initialization. Accounts and list editing are not implemented yet.
+
+Set `OTHERLIST_DATA_DIR` to override the data directory (default `data`) or `OTHERLIST_BIND` to override the listen address (default `127.0.0.1:8080`). The container uses port 8080 and persists data in `/data`.
+
+Run `cargo test` to check the schema and HTTP routes.
