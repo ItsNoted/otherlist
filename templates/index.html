@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Otherlist | A place for every list</title>
+<script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<header class="header"><div class="shell nav">
+<a class="brand" href="/"><span class="mark" aria-hidden="true">≡</span>otherlist</a>
+<label class="theme-control" for="theme-select">Appearance
+<select id="theme-select"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+</div></header>
+<main class="shell">
+<section class="hero"><p class="eyebrow">EARLY DEVELOPMENT</p><h1>A place for every list.</h1><p>Organize what matters to you. Keep your lists personal or share them with others.</p></section>
+<section aria-labelledby="formats"><h2 id="formats">Make it your own</h2>
+<div class="formats">
+{% for name in ["Standard lists", "Link collections", "Alternatives", "Ranked lists", "Tier lists", "To-do lists", "Checklists", "Shopping lists", "Wishlists"] %}
+<div class="format"><h3>{{ name }}</h3><span>Planned</span></div>
+{% endfor %}
+</div></section>
+</main>
+<footer class="shell footer">Otherlist {{ version }} · MIT License · <a href="https://github.com/ItsNoted/otherlist">Source code</a></footer>
+</body>
+</html>
