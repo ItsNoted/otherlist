@@ -11,6 +11,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable
+      - name: Generate initial dependency lockfile
+        run: |
+          cargo generate-lockfile
+          echo 'OTHERLIST_LOCK_BEGIN'
+          cat Cargo.lock
+          echo 'OTHERLIST_LOCK_END'
       - run: cargo test
       - run: cargo clippy --all-targets
       - run: node --check assets/theme.js
