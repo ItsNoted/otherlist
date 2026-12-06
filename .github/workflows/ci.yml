@@ -11,6 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable
+      - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked
       - run: cargo clippy --locked --all-targets
       - run: node --check assets/theme.js
@@ -18,7 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t otherlist:ci .
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: otherlist:ci
+          cache-from: type=gha,scope=otherlist-ci
+          cache-to: type=gha,scope=otherlist-ci,mode=max,ignore-error=true
       - run: |
           docker run -d --name otherlist -p 127.0.0.1:8080:8080 otherlist:ci
           trap 'docker logs otherlist; docker rm -f otherlist' EXIT
