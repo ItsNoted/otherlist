@@ -114,8 +114,10 @@ Otherlist is released under the [MIT License](LICENSE).
 
 ## Development preview
 
-Run `cargo run` with a current stable Rust toolchain, or `docker compose up --build`. Visit `http://localhost:8080`. This preview includes the application shell, theme switching and database initialization. Accounts and list editing are not implemented yet.
+For Docker, run `docker compose up -d --build` and open `http://<server-ip>:8095` from another device on your network. The default host binding is `0.0.0.0`. Set `OTHERLIST_HOST_IP=127.0.0.1` for local-only access or `OTHERLIST_HOST_PORT` to use a different host port. These Compose variables can be set in a local `.env` file.
 
-Set `OTHERLIST_DATA_DIR` to override the data directory (default `data`) or `OTHERLIST_BIND` to override the listen address (default `127.0.0.1:8080`). The container uses port 8080 and persists data in `/data`.
+For native development, run `cargo run` with a current stable Rust toolchain and open `http://localhost:8080`. This preview includes the application shell, theme switching and database initialization. Accounts and list editing are not implemented yet.
+
+Set `OTHERLIST_DATA_DIR` to override the data directory (default `data`) or `OTHERLIST_BIND` to override the listen address (default `127.0.0.1:8080`). The container listens on internal port 8080 and persists data in `/data`.
 
 Run `cargo test` to check the schema and HTTP routes.

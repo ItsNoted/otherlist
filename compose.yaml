@@ -2,7 +2,7 @@ services:
   otherlist:
     build: .
     ports:
-      - "127.0.0.1:8080:8080"
+      - "${OTHERLIST_HOST_IP:-0.0.0.0}:${OTHERLIST_HOST_PORT:-8095}:8080"
     volumes:
       - otherlist-data:/data
     restart: unless-stopped
