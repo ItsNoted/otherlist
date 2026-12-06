@@ -68,7 +68,56 @@ Otherlist is designed to run in a single Docker container with SQLite for persis
 
 The application will support private installations with registration controls. Public instances will have moderation tools for managing members and reported content.
 
-Otherlist will not depend on paid APIs or AI services. Installation instructions and backup procedures will be documented with the first runnable release.
+Otherlist will not depend on paid APIs or AI services.
+
+### Docker Compose
+
+A development preview can be built from the repository. Clone it first:
+
+```bash
+git clone https://github.com/ItsNoted/otherlist.git
+cd otherlist
+```
+
+The repository includes the following `compose.yaml`:
+
+```yaml
+services:
+  otherlist:
+    build: .
+    ports:
+      - "${OTHERLIST_HOST_IP:-0.0.0.0}:${OTHERLIST_HOST_PORT:-8095}:8080"
+    volumes:
+      - otherlist-data:/data
+    restart: unless-stopped
+volumes:
+  otherlist-data:
+```
+
+Start Otherlist:
+
+```bash
+docker compose up -d --build
+```
+
+Open `http://<server-ip>:8095` in your browser. The named volume preserves the SQLite database across container rebuilds.
+
+To update the development preview:
+
+```bash
+git pull --ff-only
+docker compose up -d --build
+```
+
+The host IP and port can be overridden in a local `.env` file:
+
+```dotenv
+OTHERLIST_HOST_IP=0.0.0.0
+OTHERLIST_HOST_PORT=8095
+```
+
+> [!IMPORTANT]
+> Keep the development preview on a trusted private network until authentication is implemented. Prebuilt container images are not available yet.
 
 ## Technology stack
 
@@ -114,10 +163,10 @@ Otherlist is released under the [MIT License](LICENSE).
 
 ## Development preview
 
-For Docker, run `docker compose up -d --build` and open `http://<server-ip>:8095` from another device on your network. The default host binding is `0.0.0.0`. Set `OTHERLIST_HOST_IP=127.0.0.1` for local-only access or `OTHERLIST_HOST_PORT` to use a different host port. These Compose variables can be set in a local `.env` file.
+See the Docker Compose example above for container deployment. Set `OTHERLIST_HOST_IP=127.0.0.1` for local-only access.
 
 For native development, run `cargo run` with a current stable Rust toolchain and open `http://localhost:8080`. This preview includes the application shell, theme switching and database initialization. Accounts and list editing are not implemented yet.
 
 Set `OTHERLIST_DATA_DIR` to override the data directory (default `data`) or `OTHERLIST_BIND` to override the listen address (default `127.0.0.1:8080`). The container listens on internal port 8080 and persists data in `/data`.
 
-Run `cargo test` to check the schema and HTTP routes.
+Run `cargo test --locked` to check the schema and HTTP routes.
