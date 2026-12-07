@@ -249,3 +249,93 @@ async fn bookmark(State(pool):State<PgPool>,headers:HeaderMap,Path(slug):Path<St
     tx.commit().await?;
     Ok(Json(BookmarkResult{bookmarked:form.saved,count}).into_response())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::{body::{Body,to_bytes},http::Request,Extension};
+    use tower::ServiceExt;
+
+    fn app(pool:PgPool)->Router {router(pool).layer(Extension(ConnectInfo("127.0.0.1:12345".parse::<SocketAddr>().unwrap())))}
+    async fn request(app:&Router,method:&str,path:&str,cookie:&str,form:&str)->Response {
+        let request=Request::builder().method(method).uri(path).header(header::COOKIE,cookie).header(header::CONTENT_TYPE,"application/x-www-form-urlencoded").body(Body::from(form.to_owned())).unwrap();
+        app.clone().oneshot(request).await.unwrap()
+    }
+    async fn html(response:Response)->String{String::from_utf8(to_bytes(response.into_body(),1_000_000).await.unwrap().to_vec()).unwrap()}
+    fn extract_cookie(response:&Response,name:&str)->String{
+        response.headers().get_all(header::SET_COOKIE).iter().filter_map(|v|v.to_str().ok()).find(|s|s.starts_with(&format!("{name}="))).unwrap().split(';').next().unwrap().to_owned()
+    }
+    fn encode(fields:&[(&str,&str)])->String {url::form_urlencoded::Serializer::new(String::new()).extend_pairs(fields.iter().copied()).finish()}
+    async fn login_admin(app:&Router)->String{
+        let response=request(app,"GET","/login","","").await;
+        assert_eq!(response.status(),StatusCode::OK);
+        let cookie=extract_cookie(&response,"otherlist_login");
+        let token=cookie.split_once('=').unwrap().1;
+        let response=request(app,"POST","/login",&cookie,&encode(&[("username","otherlist"),("password","otherlist"),("csrf",token)])).await;
+        assert_eq!(response.status(),StatusCode::SEE_OTHER);
+        assert_eq!(response.headers()[header::LOCATION],"/account/password");
+        extract_cookie(&response,"otherlist_session")
+    }
+    async fn get_csrf(pool:&PgPool,cookie:&str)->String{
+        sqlx::query_scalar::<_,String>("SELECT csrf FROM sessions WHERE token_hash=$1").bind(auth::digest(cookie.split_once('=').unwrap().1)).fetch_one(pool).await.unwrap()
+    }
+    #[sqlx::test(migrations="./migrations")]
+    async fn public_pages_and_seed(pool:PgPool){
+        crate::db::seed(&pool).await.unwrap();
+        crate::db::seed(&pool).await.unwrap();
+        let app=app(pool.clone());
+        let response=request(&app,"GET","/","","").await;
+        assert_eq!(response.status(),StatusCode::OK);
+        let markup=html(response).await;
+        assert_eq!(markup.matches("data-collection=").count(),6);
+        assert!(markup.contains("Beyond Google Photos"));
+        assert!(markup.contains("theme-toggle"));
+        for item in crate::examples::COLLECTIONS {
+            assert_eq!(request(&app,"GET",&format!("/collections/{}",item.slug),"","").await.status(),StatusCode::OK);
+            assert_eq!(request(&app,"GET",&format!("/covers/{}",item.slug),"","").await.status(),StatusCode::OK);
+        }
+        assert_eq!(request(&app,"GET","/collections/missing","","").await.status(),StatusCode::NOT_FOUND);
+        assert_eq!(request(&app,"GET","/healthz","","").await.status(),StatusCode::OK);
+        assert_eq!(request(&app,"GET","/assets/app.css","","").await.status(),StatusCode::OK);
+        assert_eq!(request(&app,"GET","/admin","","").await.status(),StatusCode::SEE_OTHER);
+        assert!(sqlx::query("UPDATE collections SET kind='tier'").execute(&pool).await.is_err());
+    }
+    #[sqlx::test(migrations="./migrations")]
+    async fn login_password_publish_and_bookmark(pool:PgPool){
+        crate::db::seed(&pool).await.unwrap();
+        let app=app(pool.clone());
+        assert_eq!(request(&app,"POST","/login","","username=otherlist&password=otherlist&csrf=bad").await.status(),StatusCode::FORBIDDEN);
+        let cookie=login_admin(&app).await;
+        let response=request(&app,"GET","/admin",&cookie,"").await;
+        assert_eq!(response.headers()[header::LOCATION],"/account/password");
+        let csrf=get_csrf(&pool,&cookie).await;
+        let fields=|password:&str|encode(&[("csrf",&csrf),("current","otherlist"),("password",password),("confirm",password)]);
+        assert_eq!(request(&app,"POST","/account/password",&cookie,&fields("123456789")).await.status(),StatusCode::UNPROCESSABLE_ENTITY);
+        let response=request(&app,"POST","/account/password",&cookie,&fields("a-new-password-123")).await;
+        assert_eq!(response.status(),StatusCode::SEE_OTHER);
+        let new_cookie=extract_cookie(&response,"otherlist_session");
+        assert_eq!(request(&app,"GET","/admin",&cookie,"").await.status(),StatusCode::SEE_OTHER);
+        let response=request(&app,"GET","/admin",&new_cookie,"").await;
+        assert_eq!(response.status(),StatusCode::OK);
+        assert!(html(response).await.contains("New collection"));
+        let csrf=get_csrf(&pool,&new_cookie).await;
+        let submit=|id:&str,status:&str,entries:&str,kind:&str|encode(&[("id",id),("csrf",&csrf),("slug","test-collection"),("kind",kind),("title","Test collection"),("description","A description"),("body","Article text"),("cover_key","placeholder"),("entries",entries),("status",status)]);
+        assert_eq!(request(&app,"POST","/admin/collections/save",&new_cookie,&submit("0","published","Bad | javascript:alert(1)","Standard")).await.status(),StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(request(&app,"POST","/admin/collections/save",&new_cookie,&submit("0","published","Entry","Tier")).await.status(),StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(request(&app,"POST","/admin/collections/save",&new_cookie,&submit("0","draft","Plain entry\nLinked | https://example.com | Notes","Standard")).await.status(),StatusCode::SEE_OTHER);
+        assert_eq!(request(&app,"GET","/collections/test-collection","","").await.status(),StatusCode::NOT_FOUND);
+        let id=sqlx::query_scalar::<_,i64>("SELECT id FROM collections WHERE slug='test-collection'").fetch_one(&pool).await.unwrap().to_string();
+        assert_eq!(request(&app,"GET",&format!("/admin/collections/{id}"),&new_cookie,"").await.status(),StatusCode::OK);
+        assert_eq!(request(&app,"POST","/admin/collections/save",&new_cookie,&submit(&id,"published","Plain entry\nLinked | https://example.com | Notes","Standard")).await.status(),StatusCode::SEE_OTHER);
+        let response=request(&app,"GET","/collections/test-collection","","").await;
+        assert_eq!(response.status(),StatusCode::OK);
+        let body=html(response).await;assert!(body.contains("Article text"));assert!(body.contains("https://example.com"));assert!(body.contains("Notes"));
+        assert_eq!(request(&app,"POST","/bookmarks/test-collection",&new_cookie,&encode(&[("csrf","bad"),("saved","true")])).await.status(),StatusCode::FORBIDDEN);
+        assert_eq!(request(&app,"POST","/bookmarks/test-collection",&new_cookie,&encode(&[("csrf",&csrf),("saved","true")])).await.status(),StatusCode::OK);
+        assert_eq!(sqlx::query_scalar::<_,i64>("SELECT count(*) FROM bookmarks").fetch_one(&pool).await.unwrap(),1);
+        assert_eq!(request(&app,"POST","/logout",&new_cookie,&encode(&[("csrf",&csrf)])).await.status(),StatusCode::SEE_OTHER);
+        assert_eq!(request(&app,"GET","/admin",&new_cookie,"").await.status(),StatusCode::SEE_OTHER);
+    }
+    #[test]
+    fn password_policy(){assert!(!auth::valid_password("otherlist"));assert!(auth::valid_password("0123456789"));assert!(!auth::valid_password(&"x".repeat(1025)));}
+}

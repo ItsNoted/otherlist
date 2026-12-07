@@ -2,7 +2,7 @@
   function read(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (_) { return fallback; } }
   function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} }
   const stored = read("otherlist-preview-bookmarks", []);
-  const csrf = document.querySelector(\'meta[name="otherlist-csrf"]\')?.content;
+  const csrf = document.querySelector('meta[name="otherlist-csrf"]')?.content;
   const saved = new Set(csrf ? [...document.querySelectorAll("[data-bookmark][aria-pressed=true]")].map(b => b.dataset.bookmark) : Array.isArray(stored) ? stored.filter(x => typeof x === "string") : []);
   const buttons = [...document.querySelectorAll("[data-bookmark]")];
   const grid = document.getElementById("collection-grid");

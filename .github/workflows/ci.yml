@@ -11,6 +11,20 @@ concurrency:
 jobs:
   rust:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: otherlist
+          POSTGRES_PASSWORD: otherlist-test
+          POSTGRES_DB: otherlist
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U otherlist -d otherlist"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://otherlist:otherlist-test@localhost:5432/otherlist
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable
@@ -32,10 +46,16 @@ jobs:
           cache-from: type=gha,scope=otherlist-ci
           cache-to: type=gha,scope=otherlist-ci,mode=max,ignore-error=true
       - run: |
-          docker run -d --name otherlist -p 127.0.0.1:8080:8080 otherlist:ci
-          trap 'docker logs otherlist; docker rm -f otherlist' EXIT
-          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/healthz
+          docker network create otherlist-test
+          trap 'docker logs otherlist || true; docker rm -f otherlist otherlist-db || true; docker network rm otherlist-test || true' EXIT
+          docker run -d --name otherlist-db --network otherlist-test -e POSTGRES_USER=otherlist -e POSTGRES_PASSWORD=otherlist-test -e POSTGRES_DB=otherlist postgres:17-alpine
+          for i in $(seq 1 30); do docker exec otherlist-db pg_isready -U otherlist -d otherlist && break; sleep 1; done
+          docker run -d --name otherlist --network otherlist-test -e POSTGRES_HOST=otherlist-db -e POSTGRES_PASSWORD=otherlist-test -p 127.0.0.1:8080:8080 otherlist:ci
+          curl --retry 30 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/healthz
           curl -fsS http://127.0.0.1:8080/ | grep -F 'Beyond Google Photos'
+          curl -fsS http://127.0.0.1:8080/login | grep -F 'Sign in'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/admin)" = 303
+          curl -fsS http://127.0.0.1:8080/assets/app.css | grep -F 'prefers-color-scheme'
 
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
