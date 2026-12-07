@@ -58,7 +58,29 @@ Otherlist is designed to run with Docker Compose. The intended production databa
 
 No paid APIs or AI services are required.
 
-### Docker Compose
+### Docker Compose (prebuilt image)
+
+CI publishes Linux amd64 images to GitHub Container Registry after validation. Once the first package is published and its visibility is set to public, pull the finished image instead of compiling Rust locally.
+
+For an existing checkout (or after cloning the repository):
+
+```bash
+git pull --ff-only
+docker compose -f compose.image.yaml pull
+docker compose -f compose.image.yaml up -d --no-build
+```
+
+Use the same checkout directory to preserve the existing Compose project and named data volume. Repeat these commands for updates. To pin a version, set `OTHERLIST_IMAGE` to a published `sha-<commit>` tag.
+
+For rapid CSS, JavaScript and cover image previews, mount the checkout's assets into the prebuilt container:
+
+```bash
+docker compose -f compose.image.yaml -f compose.preview.yaml up -d --no-build
+```
+
+With that override active, edit assets in the checkout and refresh the browser. HTML templates and Rust code still require a new image. The prebuilt image targets Linux amd64; other architectures can build from source.
+
+### Docker Compose (build from source)
 
 Build the current preview from source:
 
@@ -102,7 +124,7 @@ OTHERLIST_HOST_PORT=8095
 ```
 
 > [!IMPORTANT]
-> Keep the development preview on a trusted private network until authentication is implemented. Set `OTHERLIST_HOST_IP=127.0.0.1` for local-only access. Prebuilt container images are not yet available.
+> Keep the development preview on a trusted private network until authentication is implemented. Set `OTHERLIST_HOST_IP=127.0.0.1` for local-only access. The first prebuilt package must finish publishing and be made public before anonymous pulls will work.
 
 ## Technology stack
 

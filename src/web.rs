@@ -56,12 +56,12 @@ async fn detail(Path(slug): Path<String>) -> Response {
 }
 async fn cover(Path(slug): Path<String>) -> Response {
     match COLLECTIONS.iter().find(|item| item.slug == slug) {
-        Some(item) => ([(header::CONTENT_TYPE, "image/svg+xml")], item.cover).into_response(),
+        Some(item) => static_asset(format!("covers/{}.svg", item.slug), "image/svg+xml").await,
         None => StatusCode::NOT_FOUND.into_response(),
     }
 }
 async fn collections_js() -> impl IntoResponse {
-    ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8")], include_str!("../assets/collections.js"))
+    static_asset("collections.js".into(), "text/javascript; charset=utf-8").await
 }
 async fn health(State(pool): State<SqlitePool>) -> Response {
     match sqlx::query_scalar::<_, i64>("SELECT 1").fetch_one(&pool).await {
@@ -71,11 +71,21 @@ async fn health(State(pool): State<SqlitePool>) -> Response {
 }
 
 async fn css() -> impl IntoResponse {
-    ([(header::CONTENT_TYPE, "text/css; charset=utf-8")], include_str!("../assets/app.css"))
+    static_asset("app.css".into(), "text/css; charset=utf-8").await
 }
 
 async fn theme() -> impl IntoResponse {
-    ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8")], include_str!("../assets/theme.js"))
+    static_asset("theme.js".into(), "text/javascript; charset=utf-8").await
+}
+
+async fn static_asset(relative: String, content_type: &'static str) -> Response {
+    let root = std::env::var_os("OTHERLIST_ASSET_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("assets"));
+    match tokio::task::spawn_blocking(move || std::fs::read(root.join(relative))).await {
+        Ok(Ok(bytes)) => ([(header::CONTENT_TYPE, content_type), (header::CACHE_CONTROL, "no-cache")], bytes).into_response(),
+        _ => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 #[cfg(test)]

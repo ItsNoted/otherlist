@@ -1,0 +1,4 @@
+services:
+  otherlist:
+    volumes:
+      - ./assets:/app/assets:ro
