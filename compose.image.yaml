@@ -3,8 +3,30 @@ services:
     image: ${OTHERLIST_IMAGE:-ghcr.io/itsnoted/otherlist:latest}
     ports:
       - "${OTHERLIST_HOST_IP:-0.0.0.0}:${OTHERLIST_HOST_PORT:-8095}:8080"
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: otherlist
+      POSTGRES_DB: otherlist
+      POSTGRES_PASSWORD: ${OTHERLIST_DB_PASSWORD:-otherlist-local-db-password}
+      OTHERLIST_INITIAL_PASSWORD: ${OTHERLIST_INITIAL_PASSWORD:-otherlist}
+      OTHERLIST_SECURE_COOKIES: ${OTHERLIST_SECURE_COOKIES:-0}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: otherlist
+      POSTGRES_DB: otherlist
+      POSTGRES_PASSWORD: ${OTHERLIST_DB_PASSWORD:-otherlist-local-db-password}
     volumes:
-      - otherlist-data:/data
+      - otherlist-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U otherlist -d otherlist"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     restart: unless-stopped
 volumes:
-  otherlist-data:
+  otherlist-postgres:

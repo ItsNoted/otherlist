@@ -2,67 +2,59 @@
 
 **A place for every list.**
 
-Otherlist is a self-hosted publishing platform for curated lists and articles. Publish alternatives to popular products, share recommendations about any subject or write an article around a collection.
-
-Unlike a traditional blog, each list has structured entries of its own. A collection can stand alone or include an article that explains the recommendations. Every published collection has a dedicated page and a shareable URL.
+Otherlist is a self-hosted publishing platform for curated lists and articles. Publish alternatives to popular products or share recommendations about any subject. Every published collection has its own page and shareable URL.
 
 > [!NOTE]
-> Otherlist is in early development. A working interface preview is available from this repository. Publishing tools, accounts and PostgreSQL support are still under development.
+> Otherlist is in early development. The administrator workflow is intended for trusted private-network evaluation, not a production public deployment.
 
-## Two kinds of lists
+## Collection types
 
-| Type | Purpose | Example |
-| --- | --- | --- |
-| Standard | Curate recommendations or resources about any subject | Books Worth Reading Twice |
-| Alternatives | Recommend replacements for a product, service or activity | Beyond Google Photos |
+| Type | Example |
+| --- | --- |
+| Standard | Books Worth Reading Twice |
+| Alternatives | Beyond Google Photos |
 
-Each entry requires a title. Links, descriptions and images are optional. Collections can contain plain-text entries, linked resources or a mixture of both.
-
-## Collection publishing
-
-The planned editor will allow authors to add a collection title, short description and optional article content. A featured image can accompany each collection, and entries can be reordered without rewriting the article.
-
-Otherlist is designed for public discovery, with dedicated collection pages and readable URLs. It is not a task manager or a personal productivity suite.
+Each entry has a name, with optional URL and notes. Collections have a title, description, optional article text and a cover.
 
 ## Features
 
-### Available in the development preview
-
-- Magazine-style grid view with 16:9 covers.
-- Compact list view with inline entry previews.
-- Six example collections with individual article pages.
-- Search and filters for both list types.
-- Browser-local bookmarks and a saved collections view.
+- Magazine-style 16:9 grid cards and compact list view.
+- Public collection pages with search and type filters.
+- Six editable example collections seeded once in PostgreSQL.
+- Administrator login with Argon2id passwords and expiring server-side sessions.
+- Collection editor with plain-text articles, draft and publishing controls.
+- Browser-local guest bookmarks and PostgreSQL-backed signed-in bookmarks.
 - Light and dark themes with a moon/sun toggle.
-- Remembered theme and layout preferences.
-- Responsive layouts with inline SVG icons based on Tabler Icons.
-
-### Planned
-
-- Collection creation and editing with an article editor.
-- Drafts and publishing controls.
-- Featured image uploads and optional entry images.
-- Drag-and-drop entry ordering.
-- PostgreSQL storage for collections and articles.
-- Local accounts with authentication.
-- Account-based bookmarks.
-- Categories, tags and search across collection entries.
-- Administration and content moderation.
-- Import and export of collections.
-
-Voting is planned for a later release.
+- Responsive layouts and Tabler-based SVG icons.
 
 ## Self-hosting
 
-Otherlist is designed to run with Docker Compose. The intended production database is PostgreSQL, which will replace the SQLite database used by the current development preview.
+The application and PostgreSQL run as separate containers. The database is not exposed on a host port. For a new deployment, clone the repository and set credentials in a local `.env` file:
 
-No paid APIs or AI services are required.
+```dotenv
+OTHERLIST_DB_PASSWORD=replace-with-a-strong-random-database-password
+OTHERLIST_INITIAL_PASSWORD=replace-with-a-strong-initial-password
+OTHERLIST_HOST_IP=127.0.0.1
+OTHERLIST_HOST_PORT=8095
+OTHERLIST_SECURE_COOKIES=0
+```
 
-### Docker Compose (prebuilt image)
+The initial administrator is `otherlist`. If no initial password is specified, the temporary password is `otherlist` and must be changed on first login. All replacement passwords require at least 10 characters. Set a unique initial password before exposing the service. Set `OTHERLIST_SECURE_COOKIES=1` behind an HTTPS reverse proxy. Use a trusted network during development.
 
-CI publishes Linux amd64 images to GitHub Container Registry after validation. Once the first package is published and its visibility is set to public, pull the finished image instead of compiling Rust locally.
+### Prebuilt image (Linux amd64)
 
-For an existing checkout (or after cloning the repository):
+After the matching image is published:
+
+```bash
+git clone https://github.com/ItsNoted/otherlist.git
+cd otherlist
+docker compose -f compose.image.yaml pull
+docker compose -f compose.image.yaml up -d --no-build
+```
+
+Open `http://<server-ip>:8095/login`. Change the initial password, then visit `/admin`.
+
+For updates:
 
 ```bash
 git pull --ff-only
@@ -70,102 +62,56 @@ docker compose -f compose.image.yaml pull
 docker compose -f compose.image.yaml up -d --no-build
 ```
 
-Use the same checkout directory to preserve the existing Compose project and named data volume. Repeat these commands for updates. To pin a version, set `OTHERLIST_IMAGE` to a published `sha-<commit>` tag.
+PostgreSQL uses the named volume `otherlist-postgres`. Existing SQLite preview volumes are not migrated or deleted; they contained no editable collections. Do not remove volumes to update. The first PostgreSQL start seeds the six examples. A deleted example will not reappear on restart.
 
-For rapid CSS, JavaScript and cover image previews, mount the checkout's assets into the prebuilt container:
+### Rapid design preview
+
+Mount frontend files from the checkout:
 
 ```bash
 docker compose -f compose.image.yaml -f compose.preview.yaml up -d --no-build
 ```
 
-With that override active, edit assets in the checkout and refresh the browser. HTML templates and Rust code still require a new image. The prebuilt image targets Linux amd64; other architectures can build from source.
+After this one-time setup, edit or pull the HTML templates, CSS and JavaScript and refresh the browser. Runtime MiniJinja templates do not require Rust compilation. Backend changes still require an updated image.
 
-### Docker Compose (build from source)
-
-Build the current preview from source:
+### Build from source
 
 ```bash
-git clone https://github.com/ItsNoted/otherlist.git
-cd otherlist
 docker compose up -d --build
 ```
-
-Open `http://<server-ip>:8095` in your browser.
-
-The current repository includes this Compose configuration:
-
-```yaml
-services:
-  otherlist:
-    build: .
-    ports:
-      - "${OTHERLIST_HOST_IP:-0.0.0.0}:${OTHERLIST_HOST_PORT:-8095}:8080"
-    volumes:
-      - otherlist-data:/data
-    restart: unless-stopped
-volumes:
-  otherlist-data:
-```
-
-The named volume preserves the preview's SQLite database across container rebuilds. The six example collections are bundled with the application rather than stored in the database.
-
-To update:
-
-```bash
-git pull --ff-only
-docker compose up -d --build
-```
-
-The host IP and port can be configured in a local `.env` file:
-
-```dotenv
-OTHERLIST_HOST_IP=0.0.0.0
-OTHERLIST_HOST_PORT=8095
-```
-
-> [!IMPORTANT]
-> Keep the development preview on a trusted private network until authentication is implemented. Set `OTHERLIST_HOST_IP=127.0.0.1` for local-only access. The first prebuilt package must finish publishing and be made public before anonymous pulls will work.
 
 ## Technology stack
 
 | Component | Technology |
 | --- | --- |
-| Backend | Rust |
-| Web framework | Axum |
-| Async runtime | Tokio |
-| Database | PostgreSQL (planned; preview currently uses SQLite) |
-| Database access | SQLx |
-| HTML templates | Askama |
-| Frontend | HTML and CSS with vanilla JavaScript |
-| Icons | Tabler-based inline SVG |
-| Password hashing | Argon2id (planned) |
-| Deployment | Docker Compose |
+| Backend | Rust / Axum / Tokio |
+| Database | PostgreSQL / SQLx |
+| Templates | MiniJinja at runtime |
+| Frontend | HTML, CSS and vanilla JavaScript |
+| Authentication | Argon2id and server-side sessions |
+| Deployment | Docker Compose / GHCR |
 
 ## Development roadmap
 
-- [x] Initial Rust application foundation
+- [x] Rust application foundation
 - [x] Editorial grid and list views
-- [x] Example collections and dedicated article pages
-- [x] Light and dark themes
-- [x] Initial automated tests and container builds
-- [ ] PostgreSQL migration
-- [ ] Local accounts and authentication
-- [ ] Collection and article editor
-- [ ] Image uploads and publishing workflow
-- [ ] Database-backed public discovery and search
-- [ ] Account-based bookmarks
-- [ ] Administration and moderation
+- [x] Initial PostgreSQL schema and seeded collections
+- [x] Administrator login and first-password change
+- [x] Collection editor and publishing workflow
+- [x] Database-backed signed-in bookmarks
+- [ ] Rich-text editor and image uploads
+- [ ] Public user registration and account management
+- [ ] Categories, tags and expanded search
+- [ ] Administration and moderation tools
 - [ ] Import and export
-- [ ] Production validation and first release
+- [ ] Production security review and first release
 - [ ] Voting (later release)
 
 ## Native development
 
-Run `cargo run` with a current stable Rust toolchain and open `http://localhost:8080`.
+Start a local PostgreSQL instance and set `DATABASE_URL` to its connection URL. Run `cargo run` with a current stable Rust toolchain. The default bind address is `127.0.0.1:8080`.
 
-Set `OTHERLIST_DATA_DIR` to override the preview data directory (default `data`) or `OTHERLIST_BIND` to override the listen address (default `127.0.0.1:8080`). The container listens on internal port 8080 and persists data in `/data`.
-
-Run `cargo test --locked` to check the schema and HTTP routes.
+Run `cargo test --locked` against a dedicated PostgreSQL test instance with a role permitted to create test databases. The tests create isolated databases.
 
 ## Contributing
 
@@ -173,4 +119,4 @@ Suggestions and feedback are welcome through [GitHub Issues](https://github.com/
 
 ## License
 
-Otherlist is released under the [MIT License](LICENSE). See [icon attribution](NOTICE-icons.md) for third-party icon credits.
+Otherlist is released under the [MIT License](LICENSE). See [icon attribution](NOTICE-icons.md).

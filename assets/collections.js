@@ -2,7 +2,8 @@
   function read(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (_) { return fallback; } }
   function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} }
   const stored = read("otherlist-preview-bookmarks", []);
-  const saved = new Set(Array.isArray(stored) ? stored.filter(x => typeof x === "string") : []);
+  const csrf = document.querySelector('meta[name="otherlist-csrf"]')?.content;
+  const saved = new Set(csrf ? [...document.querySelectorAll("[data-bookmark][aria-pressed=true]")].map(b => b.dataset.bookmark) : Array.isArray(stored) ? stored.filter(x => typeof x === "string") : []);
   const buttons = [...document.querySelectorAll("[data-bookmark]")];
   const grid = document.getElementById("collection-grid");
   const cards = [...document.querySelectorAll("[data-collection]")];
@@ -20,7 +21,25 @@
     document.getElementById("empty-state").hidden = count !== 0;
     document.getElementById("result-count").textContent = count + (count === 1 ? " collection" : " collections");
   }
-  buttons.forEach(button => button.addEventListener("click", () => { const id = button.dataset.bookmark; if (saved.has(id)) saved.delete(id); else saved.add(id); write("otherlist-preview-bookmarks", [...saved]); refreshBookmarks(); filter(); }));
+  buttons.forEach(button => button.addEventListener("click", async () => {
+    const id=button.dataset.bookmark, next=!saved.has(id);
+    if (csrf) {
+      button.disabled=true;
+      try {
+        const response=await fetch("/bookmarks/"+encodeURIComponent(id),{method:"POST",body:new URLSearchParams({csrf,saved:String(next)}),headers:{"Accept":"application/json"}});
+        if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) throw new Error("Could not save");
+        const result=await response.json();
+        if (result.bookmarked) saved.add(id); else saved.delete(id);
+        document.querySelectorAll("[data-bookmark-count]").forEach(el=>{if(el.dataset.bookmarkCount===id)el.textContent=result.count+" saved";});
+      } catch (_) { alert("Could not update bookmark. Please sign in again if your session expired."); }
+      finally { button.disabled=false; }
+    } else {
+      if(next)saved.add(id);else saved.delete(id);
+      write("otherlist-preview-bookmarks",[...saved]);
+    }
+    refreshBookmarks();filter();
+  }));
+  document.querySelectorAll("form[data-confirm]").forEach(form=>form.addEventListener("submit",event=>{if(!confirm(form.dataset.confirm))event.preventDefault();}));
   refreshBookmarks();
   if (!grid) return;
   if (savedOnly) document.querySelector("h1").textContent = "Bookmarks";
