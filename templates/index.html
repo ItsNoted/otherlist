@@ -1,28 +1,12 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Otherlist | A place for every list</title>
-<script src="/assets/theme.js"></script>
-<link rel="stylesheet" href="/assets/app.css">
-</head>
-<body>
-<header class="header"><div class="shell nav">
-<a class="brand" href="/"><span class="mark" aria-hidden="true">≡</span>otherlist</a>
-<label class="theme-control" for="theme-select">Appearance
-<select id="theme-select"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-</div></header>
-<main class="shell">
-<section class="hero"><p class="eyebrow">EARLY DEVELOPMENT</p><h1>A place for every list.</h1><p>Organize what matters to you. Keep your lists personal or share them with others.</p></section>
-<section aria-labelledby="formats"><h2 id="formats">Make it your own</h2>
-<div class="formats">
-{% for name in ["Standard lists", "Link collections", "Alternatives", "Ranked lists", "Tier lists", "To-do lists", "Checklists", "Shopping lists", "Wishlists"] %}
-<div class="format"><h3>{{ name }}</h3><span>Planned</span></div>
+{% extends "base.html" %}{% block title %}Explore collections | Otherlist{% endblock %}{% block content %}
+<main class="shell browse"><div class="page-heading"><div><h1>Explore collections</h1><p>Discover something different.</p></div><div class="view-switch" role="group" aria-label="Collection layout"><button class="icon-button" type="button" data-layout="grid" aria-label="Grid view" title="Grid view" aria-pressed="true"><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button><button class="icon-button" type="button" data-layout="list" aria-label="List view" title="List view" aria-pressed="false"><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button></div></div>
+<div class="toolbar"><div class="tabs" role="group" aria-label="List type"><button type="button" data-filter="all" aria-pressed="true">All lists</button><button type="button" data-filter="Alternatives" aria-pressed="false">Alternatives</button><button type="button" data-filter="Standard" aria-pressed="false">Standard</button></div><label class="search"><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M21 21l-6 -6"/></svg><span class="sr-only">Search collections</span><input id="collection-search" type="search" placeholder="Search collections"></label></div>
+<div class="collection-grid" id="collection-grid">
+{% for item in collections %}
+<article class="collection-card" data-collection="{{ item.slug }}" data-kind="{{ item.kind }}">
+<a class="cover" href="/collections/{{ item.slug }}" tabindex="-1" aria-hidden="true"><img src="/covers/{{ item.slug }}" alt="" width="800" height="450"></a>
+<div class="card-content"><div class="card-meta"><span class="kind">{{ item.kind }}</span><button class="icon-button save-button" type="button" data-bookmark="{{ item.slug }}" aria-pressed="false" aria-label="Bookmark {{ item.title }}" title="Bookmark"><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5a1 1 0 0 1 1 -1h10a1 1 0 0 1 1 1v15l-6 -4l-6 4z"/></svg></button></div><h2><a href="/collections/{{ item.slug }}">{{ item.title }}</a></h2><p class="description">{{ item.description }}</p>
+<div class="entry-preview">{% for entry in item.preview %}<span class="entry-chip">{% if !entry.url.is_empty() %}<svg class="icon entry-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15l6 -6M11 6l.463 -.536a4.95 4.95 0 0 1 7 7l-.463 .536M13 18l-.397 .534a4.95 4.95 0 0 1 -7 -7l.397 -.534"/></svg>{% else %}<span class="dot"></span>{% endif %}{{ entry.name }}</span>{% endfor %}{% if item.more > 0 %}<span class="more">+{{ item.more }} more</span>{% endif %}</div>
+<div class="card-footer"><span class="byline"><span class="avatar">O</span>Otherlist · Example</span><span class="footer-entries"><svg class="icon entry-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>{{ item.count }} entries</span></span><a class="read-link" href="/collections/{{ item.slug }}">Read collection <svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10"/></svg></a></div></div></article>
 {% endfor %}
-</div></section>
-</main>
-<footer class="shell footer">Otherlist {{ version }} · MIT License · <a href="https://github.com/ItsNoted/otherlist">Source code</a></footer>
-</body>
-</html>
+</div><p id="empty-state" hidden>No collections match your selection.</p><div class="result-footer" id="result-count" aria-live="polite">6 collections</div></main>{% endblock %}

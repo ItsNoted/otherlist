@@ -1,0 +1,1 @@
+Inline icons based on [Tabler Icons](https://github.com/tabler/tabler-icons), MIT licensed. Copyright (c) Paweł Kuna. The MIT permission and disclaimer terms are in LICENSE. The cover illustrations are original example assets.

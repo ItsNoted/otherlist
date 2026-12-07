@@ -1,25 +1,20 @@
 (() => {
-  const key = "otherlist-theme";
-  const allowed = ["system", "light", "dark"];
+  const key = "otherlist-theme", root = document.documentElement, media = matchMedia("(prefers-color-scheme: dark)");
   let mode = "system";
-  try {
-    const stored = localStorage.getItem(key);
-    if (allowed.includes(stored)) mode = stored;
-  } catch (_) {}
-  function apply(value) {
-    if (value === "system") delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = value;
+  try { const saved = localStorage.getItem(key); if (["light","dark","system"].includes(saved)) mode = saved; } catch (_) {}
+  function apply() {
+    root.dataset.theme = mode === "system" ? (media.matches ? "dark" : "light") : mode;
+    const toggle = document.getElementById("theme-toggle");
+    if (toggle) { const label = root.dataset.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"; toggle.setAttribute("aria-label", label); toggle.title = label; }
   }
-  apply(mode);
+  apply();
+  media.addEventListener("change", () => { if (mode === "system") apply(); });
   document.addEventListener("DOMContentLoaded", () => {
-    const select = document.getElementById("theme-select");
-    if (!select) return;
-    select.value = mode;
-    select.addEventListener("change", () => {
-      if (!allowed.includes(select.value)) return;
-      mode = select.value;
-      apply(mode);
+    apply();
+    document.getElementById("theme-toggle")?.addEventListener("click", () => {
+      mode = root.dataset.theme === "dark" ? "light" : "dark";
       try { localStorage.setItem(key, mode); } catch (_) {}
+      apply();
     });
   });
 })();

@@ -1,4 +1,5 @@
 mod db;
+mod examples;
 mod web;
 
 use std::{env, error::Error, path::PathBuf};
