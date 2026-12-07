@@ -52,8 +52,6 @@ def show_form(slug, embedded):
                 raise BadSignature("Invalid payload")
         except BadSignature:
             abort(400, "The form expired. Refresh and try again.")
-        # End the read transaction before acquiring the row lock.
-        connection.rollback()
         try:
             with connection.transaction():
                 form = lookup(slug, lock=True)

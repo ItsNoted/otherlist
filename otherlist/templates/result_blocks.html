@@ -1,0 +1,16 @@
+{% for result in results %}
+<section class="result-block">
+    <div class="section-heading"><h2>{{ result.label }}</h2><span class="muted small">{{ result.answered }} answered</span></div>
+    {% if result.choices %}
+        {% for choice in result.choices %}
+        <div class="result-row">
+            <div><span>{{ choice.label }}</span><span class="muted">{{ choice.count }} · {{ choice.percent }}%</span></div>
+            <progress value="{{ choice.percent }}" max="100" aria-label="{{ choice.label }}: {{ choice.percent }}%"></progress>
+        </div>
+        {% endfor %}
+        {% if result.type == 'multiple' %}<p class="muted small">Multiple choices allowed. Percentages may exceed 100% in total.</p>{% endif %}
+    {% else %}
+        <p class="muted">Written responses are visible only to the administrator.</p>
+    {% endif %}
+</section>
+{% endfor %}

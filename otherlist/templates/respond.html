@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ form.title }} · Otherlist{% endblock %}
+{% block content %}
+<main class="response-shell {{ 'embed-shell' if embedded }}">
+    <section class="panel response-panel">
+        <p class="eyebrow">{{ form.kind|capitalize }}</p>
+        <h1>{{ form.title }}</h1>
+        {% if form.description %}<p class="description">{{ form.description }}</p>{% endif %}
+        {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        {% if open %}
+        <form method="post" class="stack">
+            <input type="hidden" name="token" value="{{ token }}">
+            {% for question in form.questions %}
+            {% set idx = loop.index0 %}
+            <fieldset>
+                <legend>{{ question.label }}{% if question.required %}<span class="required-mark" aria-label="required"> *</span>{% endif %}</legend>
+                {% if question.type in ['single','multiple','rating'] %}
+                <div class="{{ 'rating' if question.type == 'rating' else 'options' }}">
+                    {% for option in (['1','2','3','4','5'] if question.type == 'rating' else question.options) %}
+                    <label class="option">
+                        <input type="{{ 'checkbox' if question.type == 'multiple' else 'radio' }}" name="q_{{ idx }}" value="{{ option }}" {% if question.required and question.type != 'multiple' %}required{% endif %}>
+                        <span>{{ option }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+                {% elif question.type == 'text' %}
+                <textarea name="q_{{ idx }}" rows="4" maxlength="4000" {{ 'required' if question.required }} placeholder="Your response"></textarea>
+                {% endif %}
+            </fieldset>
+            {% endfor %}
+            <button class="primary" type="submit">{{ 'Submit vote' if form.kind == 'poll' else 'Submit response' }}</button>
+        </form>
+        {% else %}
+        <p class="notice">This {{ form.kind }} is closed. Responses are no longer accepted.</p>
+        {% endif %}
+        {% if form.visibility == 'public' %}
+        <a class="result-link" href="{{ url_for('public.embed_results' if embedded else 'public.results', slug=form.slug) }}">View results</a>
+        {% endif %}
+        {% if embedded %}<p class="embed-footer">Powered by <a href="{{ url_for('public.respond', slug=form.slug) }}" target="_blank" rel="noopener">Otherlist</a></p>{% endif %}
+    </section>
+</main>
+{% endblock %}

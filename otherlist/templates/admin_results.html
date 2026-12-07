@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Responses · {{ form.title }}{% endblock %}
+{% block content %}
+<main class="shell page">
+    <a class="back" href="{{ url_for('admin.index') }}">← Dashboard</a>
+    <div class="page-heading"><div><p class="eyebrow">RESPONSES</p><h1>{{ form.title }}</h1><p class="muted">{{ total }} submissions</p></div><a class="primary" href="{{ url_for('admin.export', form_id=form.id) }}">Export CSV</a></div>
+    <section class="panel stack">{% include "result_blocks.html" %}</section>
+    <h2 class="spaced">Individual responses</h2>
+    {% if responses %}
+    <div class="table-wrap">
+        <table><thead><tr><th>Submitted (UTC)</th>{% for question in form.questions %}<th>{{ question.label }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for response in responses %}<tr><td>{{ response.submitted_at.strftime('%Y-%m-%d %H:%M') }}</td>{% for question in form.questions %}{% set answer = response.answers.get(loop.index0|string, '') %}<td>{{ answer|join(', ') if answer is not string else answer }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+    </div>
+    {% else %}<p class="muted">No responses yet.</p>{% endif %}
+</main>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Otherlist{% endblock %}
+{% block content %}
+<main class="shell page">
+    <div class="page-heading">
+        <div><p class="eyebrow">WORKSPACE</p><h1>Your forms</h1><p class="muted">Create polls and surveys, share them anywhere and review responses.</p></div>
+        <div class="actions"><a class="secondary" href="{{ url_for('admin.edit', kind='survey') }}">+ New survey</a><a class="primary" href="{{ url_for('admin.edit', kind='poll') }}">+ New poll</a></div>
+    </div>
+    <div class="metrics">
+        <div><span class="muted">Total forms</span><strong>{{ forms|length }}</strong></div>
+        <div><span class="muted">Published forms</span><strong>{{ forms|rejectattr('status','equalto','draft')|list|length }}</strong></div>
+        <div><span class="muted">Responses</span><strong>{{ forms|sum(attribute='total') }}</strong></div>
+    </div>
+    {% if forms %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Title</th><th>Type</th><th>Status</th><th>Responses</th><th>Manage</th></tr></thead>
+            <tbody>
+            {% for form in forms %}
+                <tr>
+                    <td><a class="form-title" href="{{ url_for('admin.edit', form_id=form.id) }}">{{ form.title }}</a><small>{{ form.updated_at.strftime('%b %d, %Y') }}</small></td>
+                    <td>{{ form.kind|capitalize }}</td>
+                    <td><span class="status {{ form.status }}">{{ form.status|capitalize }}</span></td>
+                    <td>{{ form.total }}</td>
+                    <td><div class="table-actions"><a href="{{ url_for('admin.edit', form_id=form.id) }}">Edit</a><a href="{{ url_for('admin.share', form_id=form.id) }}">Share</a><a href="{{ url_for('admin.results', form_id=form.id) }}">Results</a></div></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <section class="panel empty">
+        <h2>Create your first poll</h2>
+        <p class="muted">Ask one question, add choices and share a link or embed it in your website.</p>
+        <a class="primary" href="{{ url_for('admin.edit', kind='poll') }}">Create a poll</a>
+    </section>
+    {% endif %}
+</main>
+{% endblock %}

@@ -2,6 +2,7 @@
 
 import csv
 import io
+import json
 
 from flask import (
     Blueprint, abort, current_app, redirect, render_template, request,
@@ -52,7 +53,6 @@ def edit(form_id=None):
     if request.method == "POST":
         check_csrf()
         connection = get_db()
-        connection.rollback()
         try:
             data = parse_editor(request.form)
             with connection.transaction():
@@ -86,6 +86,17 @@ def edit(form_id=None):
             error = "That URL slug is already in use."
         except ValueError as exc:
             error = str(exc)
+    if error:
+        for key in ("title", "slug", "description", "kind", "status", "visibility"):
+            form[key] = request.form.get(key, form[key])
+        form["prevent_duplicates"] = request.form.get("prevent_duplicates") == "on"
+        form["closes_at_input"] = request.form.get("closes_at", "")
+        try:
+            submitted = json.loads(request.form.get("questions", "[]"))
+            if isinstance(submitted, list) and all(isinstance(q, dict) for q in submitted):
+                form["questions"] = submitted
+        except ValueError:
+            pass
     return render_template("builder.html", form=form, form_id=form_id, error=error), 422 if error else 200
 
 

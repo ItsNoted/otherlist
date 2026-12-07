@@ -10,13 +10,14 @@ from psycopg.rows import dict_row
 from werkzeug.security import generate_password_hash
 
 
-def connect():
+def connect(autocommit=True):
     return psycopg.connect(
         os.environ.get(
             "DATABASE_URL",
             "postgresql://otherlist:otherlist-local-db-password@localhost/otherlist",
         ),
         row_factory=dict_row,
+        autocommit=autocommit,
     )
 
 
@@ -34,7 +35,7 @@ def close_db(_error=None):
 
 def initialize():
     """Run migrations atomically, then initialize the administrator once."""
-    with connect() as connection:
+    with connect(autocommit=False) as connection:
         connection.execute("SELECT pg_advisory_xact_lock(82401082)")
         connection.execute(
             "CREATE TABLE IF NOT EXISTS schema_migrations "

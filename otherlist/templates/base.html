@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>{% block title %}Otherlist{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+    <script src="{{ url_for('static', filename='theme.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+    {% block scripts %}{% endblock %}
+</head>
+<body class="{{ 'embedded' if embedded else 'standalone' }}">
+    {% if not embedded %}
+    <header class="header">
+        <div class="nav shell">
+            <a class="brand" href="{{ url_for('public.home') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V12h4v8M10 20V4h4v16M16 20V8h4v12"/></svg>
+                Otherlist
+            </a>
+            <nav>
+                {% if g.administrator and not g.administrator.must_change_password %}
+                <a href="{{ url_for('admin.index') }}">Dashboard</a>
+                <a href="{{ url_for('auth.password') }}">Account</a>
+                {% endif %}
+                {% if g.administrator %}
+                <form action="{{ url_for('auth.logout') }}" method="post">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <button class="text-button" type="submit">Sign out</button>
+                </form>
+                {% endif %}
+                <button class="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+                    <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1 9 9 0 1 0 20.9 13.3Z"/></svg>
+                    <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>
+                </button>
+            </nav>
+        </div>
+    </header>
+    {% endif %}
+    {% block content %}{% endblock %}
+    {% if not embedded %}
+    <footer class="shell footer">Self-hosted polls and surveys · <a href="https://github.com/ItsNoted/otherlist">Source code</a></footer>
+    {% endif %}
+</body>
+</html>
