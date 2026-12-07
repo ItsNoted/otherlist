@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Admin | Otherlist{% endblock %}{% block content %}
+<main class="shell browse"><div class="page-heading"><div><h1>Collections</h1><p>Manage published collections and drafts.</p></div><a class="primary" href="/admin/collections/new">+ New collection</a></div>
+<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Collection</th><th>Type</th><th>Status</th><th>Entries</th><th>Actions</th></tr></thead><tbody>
+{% for item in collections %}<tr><td><a class="admin-title" href="/admin/collections/{{ item.id }}">{{ item.title }}</a><small>{{ item.slug }}</small></td><td>{{ item.kind }}</td><td><span class="status {{ 'published' if item.published else 'draft' }}">{{ 'Published' if item.published else 'Draft' }}</span></td><td>{{ item.count }}</td><td><a href="/admin/collections/{{ item.id }}">Edit</a>{% if item.published %} · <a href="/collections/{{ item.slug }}">View</a>{% endif %}</td></tr>{% else %}<tr><td colspan="5">No collections yet.</td></tr>{% endfor %}
+</tbody></table></div></main>{% endblock %}

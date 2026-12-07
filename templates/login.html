@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block title %}Sign in | Otherlist{% endblock %}{% block content %}
+<main class="shell auth-shell"><section class="auth-panel"><h1>Sign in</h1><p class="muted">Manage your Otherlist collections.</p>{% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="/login" class="form-stack"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Username<input name="username" required autocomplete="username" maxlength="100" autofocus></label><label>Password<input type="password" name="password" required autocomplete="current-password" maxlength="1024"></label><button class="primary" type="submit">Sign in</button></form></section></main>{% endblock %}

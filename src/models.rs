@@ -67,7 +67,7 @@ async fn assemble(pool: &PgPool, rows: Vec<Row>, user: Option<i64>) -> Result<Ve
 }
 pub fn cover_allowed(key: &str) -> bool { key == "placeholder" || crate::examples::COLLECTIONS.iter().any(|c|c.slug==key) }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 pub struct EditForm {
     pub id: i64, pub csrf: String, pub slug: String, pub kind: String, pub title: String,
     pub description: String, pub body: String, pub cover_key: String, pub entries: String, pub status: String,
