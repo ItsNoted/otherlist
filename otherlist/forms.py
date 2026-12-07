@@ -65,6 +65,8 @@ def parse_editor(data):
         "title": title, "slug": slug, "description": description,
         "kind": kind, "status": status, "visibility": visibility,
         "prevent_duplicates": data.get("prevent_duplicates") == "on",
+        "altcha_enabled": data.get("altcha_enabled") == "on",
+        "honeypot_enabled": data.get("honeypot_enabled") == "on",
         "closes_at": closes_at, "questions": cleaned,
     }
 

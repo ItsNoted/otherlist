@@ -69,6 +69,10 @@ Create a form, set its status to **Open**, then open **Share & embed**.
 
 Use an HTML block in a blog or website editor. Adjust the height for longer surveys. Public pages and embeds use the same responses. The embed does not require third-party cookies. Public results contain aggregate counts, not written answers.
 
+### Local form protection
+
+Every new and existing form enables three independent protections by default: ALTCHA v1-compatible proof of work, one response per connecting IP, and a hidden honeypot field. The builder lets administrators toggle each one. The proof-of-work solver runs in a local browser worker using bundled MIT-licensed js-sha256 (v0.11.1), including plain HTTP on a private LAN. It does not contact ALTCHA servers or require API keys. It is not the official ALTCHA widget. No anonymous poll can guarantee one vote per person; these controls do not provide upstream DDoS protection.
+
 ### Duplicate responses
 
 Optional duplicate protection uses a per-form keyed hash of the connecting IP address; raw IPs are not stored by the application. It is not a guarantee of one vote per person. Shared networks and reverse proxies may appear as a single address. Disable the option for these deployments until trusted-proxy configuration is available. Reverse proxy access logs are separate from the application's database.

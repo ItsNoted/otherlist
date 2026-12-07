@@ -47,7 +47,8 @@ def edit(form_id=None):
         "kind": request.args.get("kind", "poll") if request.args.get("kind") in {"poll", "survey"} else "poll",
         "title": "", "slug": "", "description": "", "status": "draft",
         "visibility": "after" if request.args.get("kind") != "survey" else "private",
-        "prevent_duplicates": True, "closes_at": None,
+        "prevent_duplicates": True, "altcha_enabled": True,
+        "honeypot_enabled": True, "closes_at": None,
         "questions": [{"label": "", "type": "single", "options": ["", ""], "required": True}],
     }
     error = ""
@@ -71,16 +72,18 @@ def edit(form_id=None):
                     connection.execute(
                         "UPDATE forms SET slug=%s, kind=%s, title=%s, description=%s, questions=%s, "
                         "status=%s, visibility=%s, prevent_duplicates=%s, closes_at=%s, "
-                        "revision=revision+1, updated_at=now() WHERE id=%s",
+                        "altcha_enabled=%s, honeypot_enabled=%s, revision=revision+1, updated_at=now() WHERE id=%s",
                         (data["slug"], data["kind"], data["title"], data["description"], Jsonb(data["questions"]),
-                         data["status"], data["visibility"], data["prevent_duplicates"], data["closes_at"], form_id),
+                         data["status"], data["visibility"], data["prevent_duplicates"], data["closes_at"],
+                         data["altcha_enabled"], data["honeypot_enabled"], form_id),
                     )
                 else:
                     form_id = connection.execute(
-                        "INSERT INTO forms(slug,kind,title,description,questions,status,visibility,prevent_duplicates,closes_at) "
-                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+                        "INSERT INTO forms(slug,kind,title,description,questions,status,visibility,prevent_duplicates,closes_at,altcha_enabled,honeypot_enabled) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
                         (data["slug"], data["kind"], data["title"], data["description"], Jsonb(data["questions"]),
-                         data["status"], data["visibility"], data["prevent_duplicates"], data["closes_at"]),
+                         data["status"], data["visibility"], data["prevent_duplicates"], data["closes_at"],
+                         data["altcha_enabled"], data["honeypot_enabled"]),
                     ).fetchone()["id"]
             return redirect(url_for("admin.share", form_id=form_id))
         except UniqueViolation:
@@ -90,7 +93,8 @@ def edit(form_id=None):
     if error:
         for key in ("title", "slug", "description", "kind", "status", "visibility"):
             form[key] = request.form.get(key, form[key])
-        form["prevent_duplicates"] = request.form.get("prevent_duplicates") == "on"
+        for key in ("prevent_duplicates", "altcha_enabled", "honeypot_enabled"):
+            form[key] = request.form.get(key) == "on"
         form["closes_at_input"] = request.form.get("closes_at", "")
         try:
             submitted = json.loads(request.form.get("questions", "[]"))

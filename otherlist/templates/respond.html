@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ form.title }} · Otherlist{% endblock %}
+{% block scripts %}{% if challenge %}<script src="{{ url_for('static', filename='protection.js') }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 <main class="response-shell {{ 'embed-shell' if embedded }}">
     <section class="panel response-panel">
@@ -10,6 +11,9 @@
         {% if open %}
         <form method="post" class="stack">
             <input type="hidden" name="token" value="{{ token }}">
+            {% if form.honeypot_enabled %}
+            <div class="honeypot" aria-hidden="true"><label>Leave empty<input name="contact_website" type="text" tabindex="-1" autocomplete="off"></label></div>
+            {% endif %}
             {% for question in form.questions %}
             {% set idx = loop.index0 %}
             <fieldset>
@@ -28,6 +32,14 @@
                 {% endif %}
             </fieldset>
             {% endfor %}
+            {% if challenge %}
+            <div class="verification" data-challenge="{{ challenge|tojson|forceescape }}" data-worker="{{ url_for('static', filename='protection-worker.js') }}">
+                <input type="hidden" name="altcha" value="">
+                <button class="secondary" type="button" data-verify>Verify locally</button>
+                <span role="status" data-verification-status>Bot protection · No external service</span>
+                <noscript>JavaScript is required for local verification.</noscript>
+            </div>
+            {% endif %}
             <button class="primary" type="submit">{{ 'Submit vote' if form.kind == 'poll' else 'Submit response' }}</button>
         </form>
         {% else %}

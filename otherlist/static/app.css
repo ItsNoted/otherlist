@@ -156,3 +156,38 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 5px; }
     .metrics div { padding: 12px; }
     th, td { padding: 10px; }
 }
+
+/* Builder workspace: compact fields, quiet controls, clear hierarchy. */
+.builder-page { max-width: 1120px; }
+.builder-page .page-heading { margin: 4px 0 20px; }
+.builder-page h1 { font-size: 27px; }
+.builder-page .builder { grid-template-columns: minmax(0, 1fr) 292px; gap: 18px; }
+.builder-page .panel { padding: 18px; border-radius: 7px; }
+.builder-page .stack { gap: 13px; }
+.builder-page h2 { font-size: 14px; font-weight: 700; }
+.builder-page .section-heading h2 { font-size: 15px; }
+.builder-page label, .builder-page .field-label { font-size: 12px; font-weight: 600; gap: 5px; }
+.builder-page input:not([type="checkbox"]):not([type="radio"]),
+.builder-page select, .builder-page textarea { padding: 8px 10px; font-size: 13px; background: var(--surface); }
+.builder-page input:focus, .builder-page textarea:focus, .builder-page select:focus { border-color: var(--accent); }
+.question-fields { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 12px; }
+.question-card > .section-heading { border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+.question-card .choice-row { align-items: center; gap: 10px; }
+.choice-marker { width: 15px; height: 15px; border: 1.5px solid var(--muted); border-radius: 50%; flex: 0 0 auto; }
+.choice-marker.square { border-radius: 3px; }
+.choice-row .small-button { background: transparent; border: 0; color: var(--muted); font-size: 19px; }
+.choices > .small-button { background: transparent; color: var(--accent); border: 0; padding-left: 25px; }
+.builder-sidebar .settings { gap: 13px; }
+.security-settings .check { align-items: flex-start; font-weight: 550; padding-block: 5px; }
+.security-settings small { display: block; font-size: 11px; font-weight: 400; margin-top: 3px; }
+.security-settings input { margin-top: 2px; }
+.honeypot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.verification { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+@media (max-width: 800px) {
+    .builder-page .builder { grid-template-columns: 1fr; }
+    .builder-page .page-heading { align-items: flex-start; }
+}
+@media (max-width: 500px) {
+    .question-fields { grid-template-columns: 1fr; }
+    .builder-page .panel { padding: 14px; }
+}

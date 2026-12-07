@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 from .auth import client_key
 from .db import get_db
 from .forms import is_open, summarize, validate_answers
+from .protection import create_challenge, honeypot_filled, verify_solution
 
 bp = Blueprint("public", __name__)
 
@@ -59,6 +60,12 @@ def show_form(slug, embedded):
                     abort(409, "This form changed. Refresh and try again.")
                 if not is_open(form):
                     abort(409, "This form is closed.")
+                if form["honeypot_enabled"] and honeypot_filled(request.form):
+                    abort(400, "Submission rejected.")
+                if form["altcha_enabled"] and not verify_solution(
+                    request.form.get("altcha", ""), payload.get("challenge"), current_app.secret_key
+                ):
+                    raise ValueError("Complete the local security verification and try again.")
                 answers = validate_answers(form["questions"], request.form)
                 voter_key = client_key(f"vote:{form['id']}") if form["prevent_duplicates"] else None
                 inserted = connection.execute(
@@ -75,10 +82,11 @@ def show_form(slug, embedded):
             return redirect(url_for(endpoint, slug=slug, receipt=receipt), code=303)
         except ValueError as exc:
             error = str(exc)
+    challenge = create_challenge(current_app.secret_key) if form["altcha_enabled"] and is_open(form) else None
     token = signer("submission").dumps({
-        "id": form["id"], "revision": form["revision"], "nonce": secrets.token_urlsafe(24),
+        "id": form["id"], "revision": form["revision"], "nonce": secrets.token_urlsafe(24), "challenge": challenge,
     })
-    return render_template("respond.html", form=form, embedded=embedded, token=token, open=is_open(form), error=error), 422 if error else 200
+    return render_template("respond.html", form=form, embedded=embedded, token=token, challenge=challenge, open=is_open(form), error=error), 422 if error else 200
 
 
 @bp.route("/p/<slug>", methods=["GET", "POST"])
