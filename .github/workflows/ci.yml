@@ -14,6 +14,7 @@ jobs:
       - run: cargo test --locked
       - run: cargo clippy --locked --all-targets
       - run: node --check assets/theme.js
+      - run: node --check assets/collections.js
   container:
     runs-on: ubuntu-latest
     steps:
@@ -23,4 +24,4 @@ jobs:
           docker run -d --name otherlist -p 127.0.0.1:8080:8080 otherlist:ci
           trap 'docker logs otherlist; docker rm -f otherlist' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/healthz
-          curl -fsS http://127.0.0.1:8080/ | grep -F 'A place for every list.'
+          curl -fsS http://127.0.0.1:8080/ | grep -F 'Beyond Google Photos'

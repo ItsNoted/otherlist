@@ -165,7 +165,7 @@ Otherlist is released under the [MIT License](LICENSE).
 
 See the Docker Compose example above for container deployment. Set `OTHERLIST_HOST_IP=127.0.0.1` for local-only access.
 
-For native development, run `cargo run` with a current stable Rust toolchain and open `http://localhost:8080`. This preview includes the application shell, theme switching and database initialization. Accounts and list editing are not implemented yet.
+For native development, run `cargo run` with a current stable Rust toolchain and open `http://localhost:8080`. This preview includes six editorial collections, grid and list layouts, individual collection pages and light/dark themes. Bookmarks are stored in the browser for this preview. Account-based bookmarks and list editing are not implemented yet. PostgreSQL is planned to replace the initial SQLite foundation.
 
 Set `OTHERLIST_DATA_DIR` to override the data directory (default `data`) or `OTHERLIST_BIND` to override the listen address (default `127.0.0.1:8080`). The container listens on internal port 8080 and persists data in `/data`.
 
