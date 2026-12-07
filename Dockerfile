@@ -1,5 +1,14 @@
-FROM rust:bookworm AS build
+FROM rust:bookworm AS chef
+RUN cargo install cargo-chef --version 0.1.78 --locked
 WORKDIR /app
+
+FROM chef AS planner
+COPY . .
+RUN cargo chef prepare --recipe-path recipe.json
+
+FROM chef AS build
+COPY --from=planner /app/recipe.json recipe.json
+RUN cargo chef cook --release --locked --recipe-path recipe.json
 COPY . .
 RUN cargo build --locked --release
 
