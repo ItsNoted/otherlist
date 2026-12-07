@@ -45,14 +45,14 @@
         questions.forEach((question, index) => {
             const card = element("section", "panel stack question-card");
             const heading = element("div", "section-heading");
-            heading.append(element("h3", "", "Question " + (index + 1)));
+            heading.append(element("h3", "", kind.value === "poll" ? "Poll question" : "Question " + (index + 1)));
             const controls = element("div", "actions");
             controls.append(
                 button("↑", () => move(index, index - 1), index === 0),
                 button("↓", () => move(index, index + 1), index === questions.length - 1),
                 button("Remove", () => { questions.splice(index, 1); render(); }, questions.length === 1)
             );
-            heading.append(controls);
+            if (kind.value === "survey") heading.append(controls);
             card.append(heading);
 
             const prompt = element("input");
@@ -61,7 +61,8 @@
             prompt.maxLength = 500;
             prompt.placeholder = "Enter a question";
             prompt.addEventListener("input", () => { question.label = prompt.value; sync(); });
-            card.append(label("Question", prompt));
+            const questionFields = element("div", "question-fields");
+            questionFields.append(label("Question", prompt));
 
             const type = element("select");
             const types = [["single", "Single choice"], ["multiple", "Multiple choice"]];
@@ -78,7 +79,8 @@
                 if (["single", "multiple"].includes(question.type) && (!Array.isArray(question.options) || question.options.length < 2)) question.options = ["", ""];
                 render();
             });
-            card.append(label("Answer type", type));
+            questionFields.append(label("Answer type", type));
+            card.append(questionFields);
 
             if (["single", "multiple"].includes(question.type)) {
                 if (!Array.isArray(question.options)) question.options = ["", ""];
@@ -93,7 +95,12 @@
                     input.maxLength = 200;
                     input.required = true;
                     input.addEventListener("input", () => { question.options[choiceIndex] = input.value; sync(); });
-                    row.append(input, button("×", () => { question.options.splice(choiceIndex, 1); render(); }, question.options.length <= 2));
+                    const marker = element("span", "choice-marker");
+                    marker.classList.toggle("square", question.type === "multiple");
+                    marker.setAttribute("aria-hidden", "true");
+                    const remove = button("×", () => { question.options.splice(choiceIndex, 1); render(); }, question.options.length <= 2);
+                    remove.setAttribute("aria-label", "Remove choice " + (choiceIndex + 1));
+                    row.append(marker, input, remove);
                     choices.append(row);
                 });
                 choices.append(button("+ Add choice", () => { question.options.push(""); render(); }, question.options.length >= 30));
@@ -106,7 +113,7 @@
             required.addEventListener("change", () => { question.required = required.checked; sync(); });
             const requiredLabel = element("label", "check");
             requiredLabel.append(required, document.createTextNode("Required question"));
-            card.append(requiredLabel);
+            if (kind.value === "survey") card.append(requiredLabel);
             container.append(card);
         });
         sync();

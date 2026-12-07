@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import json
 import os
 import re
@@ -49,12 +51,13 @@ def authenticate(client):
     assert client.get("/admin/").status_code == 200
 
 
-def create_form(client, slug, kind, questions, visibility, status="open"):
+def create_form(client, slug, kind, questions, visibility, status="open", protected=False):
     csrf = hidden(client.get(f"/admin/new?kind={kind}"), "csrf")
     response = client.post("/admin/new", data={
         "csrf": csrf, "title": slug, "slug": slug, "kind": kind, "description": "",
         "status": status, "visibility": visibility, "prevent_duplicates": "on",
         "questions": json.dumps(questions),
+        **({"altcha_enabled": "on", "honeypot_enabled": "on"} if protected else {}),
     })
     assert response.status_code == 302, response.get_data(as_text=True)
     return int(response.location.split("/")[-2])
@@ -117,3 +120,32 @@ def test_survey_privacy_and_drafts(app):
     export = admin.get(f"/admin/{form_id}/export.csv")
     assert b"'=PRIVATE()" in export.data
     assert b"=PRIVATE()" in admin.get(f"/admin/{form_id}/results").data
+
+
+def solve(response):
+    challenge = json.loads(unescape(re.search(
+        r'data-challenge="([^"]+)"', response.get_data(as_text=True)
+    ).group(1)))
+    number = next(n for n in range(challenge["maxnumber"] + 1)
+                  if hashlib.sha256(f"{challenge['salt']}{n}".encode()).hexdigest() == challenge["challenge"])
+    return base64.b64encode(json.dumps({**challenge, "number": number}).encode()).decode()
+
+
+def test_local_protection(app):
+    admin = app.test_client()
+    authenticate(admin)
+    question = {"label": "Pick one", "type": "single", "options": ["A", "B"], "required": True}
+    form_id = create_form(admin, "protected", "poll", [question], "public", protected=True)
+    visitor = app.test_client()
+    page = visitor.get("/embed/protected")
+    token = hidden(page, "token")
+    proof = solve(page)
+    assert visitor.post("/embed/protected", data={"token": token, "q_0": "A"}).status_code == 422
+    assert visitor.post("/embed/protected", data={"token": token, "altcha": proof, "contact_website": "spam", "q_0": "A"}).status_code == 400
+    other = visitor.get("/embed/protected")
+    assert visitor.post("/embed/protected", data={"token": hidden(other, "token"), "altcha": proof, "q_0": "A"}).status_code == 422
+    assert visitor.post("/embed/protected", data={"token": token, "altcha": proof, "q_0": "A"}).status_code == 303
+    assert visitor.post("/embed/protected", data={"token": token, "altcha": proof, "q_0": "A"}).status_code == 409
+    new = visitor.get("/embed/protected")
+    assert visitor.post("/embed/protected", data={"token": hidden(new, "token"), "altcha": solve(new), "q_0": "B"}).status_code == 409
+    assert admin.get(f"/admin/{form_id}/export.csv").get_data(as_text=True).count("\n") == 2

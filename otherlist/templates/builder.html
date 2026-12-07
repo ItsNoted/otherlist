@@ -2,20 +2,21 @@
 {% block title %}Form builder · Otherlist{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='builder.js') }}" defer></script>{% endblock %}
 {% block content %}
-<main class="shell page">
+<main class="shell page builder-page">
     <a class="back" href="{{ url_for('admin.index') }}">← Dashboard</a>
     <div class="page-heading">
-        <div><p class="eyebrow">FORM BUILDER</p><h1>{{ 'Edit form' if form_id else 'Create a ' + form.kind }}</h1></div>
-        {% if form_id %}<a class="secondary" href="{{ url_for('admin.share', form_id=form_id) }}">Share &amp; embed</a>{% endif %}
+        <div><h1>{{ 'Edit form' if form_id else 'Create a ' + form.kind }}</h1><p class="muted">Configure your form, then publish it or save a draft.</p></div>
+        <div class="actions">{% if form_id %}<a class="secondary" href="{{ url_for('admin.share', form_id=form_id) }}">Share &amp; embed</a>{% endif %}<button class="primary" type="submit" form="builder-form">{{ 'Save changes' if form_id else 'Create form' }}</button></div>
     </div>
     {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
     <form method="post" id="builder-form" class="builder">
         <input type="hidden" name="csrf" value="{{ csrf_token() }}">
         <input type="hidden" name="questions" id="questions-data" value="{{ form.questions|tojson|forceescape }}">
         <div class="stack">
-            <section class="panel stack">
+            <section class="panel stack builder-details">
+                <h2>Form details</h2>
                 <label>Title<input name="title" maxlength="180" required value="{{ form.title }}" placeholder="What do you want to ask?"></label>
-                <label>Description (optional)<textarea name="description" rows="3" maxlength="3000">{{ form.description }}</textarea></label>
+                <label>Description (optional)<textarea name="description" rows="2" maxlength="3000">{{ form.description }}</textarea></label>
                 <div class="columns">
                     <label>Form type<select name="kind" id="form-kind"><option value="poll" {{ 'selected' if form.kind == 'poll' }}>Poll</option><option value="survey" {{ 'selected' if form.kind == 'survey' }}>Survey</option></select></label>
                     <label>URL slug<input name="slug" value="{{ form.slug }}" maxlength="100" placeholder="Generated from title"></label>
@@ -27,14 +28,19 @@
                 <noscript><p class="error">Enable JavaScript to use the visual question builder.</p></noscript>
             </section>
         </div>
-        <aside class="panel stack settings">
+        <aside class="builder-sidebar stack">
+        <section class="panel stack settings">
             <h2>Publishing</h2>
             <label>Status<select name="status">{% for value in ['draft','open','closed'] %}<option value="{{ value }}" {{ 'selected' if form.status == value }}>{{ value|capitalize }}</option>{% endfor %}</select></label>
             <label>Results visibility<select name="visibility"><option value="public" {{ 'selected' if form.visibility == 'public' }}>Public</option><option value="after" {{ 'selected' if form.visibility == 'after' }}>After responding</option><option value="private" {{ 'selected' if form.visibility == 'private' }}>Administrator only</option></select></label>
             <label>Close automatically (UTC)<input type="datetime-local" name="closes_at" value="{{ form.closes_at_input if form.closes_at_input is defined else (form.closes_at.strftime('%Y-%m-%dT%H:%M') if form.closes_at else '') }}"></label>
-            <label class="check"><input type="checkbox" name="prevent_duplicates" {{ 'checked' if form.prevent_duplicates }}>Limit responses to one per IP</label>
-            <p class="muted small">Shared networks may be treated as one respondent. Turn this off for public kiosks and shared offices.</p>
-            <button class="primary" type="submit">{{ 'Save changes' if form_id else 'Create form' }}</button>
+            </section>
+        <section class="panel stack settings security-settings">
+            <h2>Response protection</h2>
+            <label class="check"><input type="checkbox" name="altcha_enabled" {{ 'checked' if form.altcha_enabled }}><span>ALTCHA verification<small>Local proof of work</small></span></label>
+            <label class="check"><input type="checkbox" name="prevent_duplicates" {{ 'checked' if form.prevent_duplicates }}><span>One response per IP<small>Shared networks count as one address</small></span></label>
+            <label class="check"><input type="checkbox" name="honeypot_enabled" {{ 'checked' if form.honeypot_enabled }}><span>Honeypot protection<small>Detect basic automated submissions</small></span></label>
+        </section>
         </aside>
     </form>
     {% if form_id %}
