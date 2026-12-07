@@ -9,7 +9,7 @@
     {% endif %}
     <section class="panel stack">
         <label>Direct link<div class="copy-row"><input readonly id="public-url" value="{{ public_url }}"><button class="secondary" type="button" data-copy="public-url">Copy</button></div></label>
-        <label>HTML embed<div class="copy-row"><textarea readonly id="embed-code" rows="4">&lt;iframe src="{{ embed_url }}" title="{{ form.title }}" width="100%" height="520" loading="lazy" style="border:0"&gt;&lt;/iframe&gt;</textarea><button class="secondary" type="button" data-copy="embed-code">Copy</button></div></label>
+        <label>HTML embed<div class="copy-row"><textarea readonly id="embed-code" rows="4">{{ embed_code }}</textarea><button class="secondary" type="button" data-copy="embed-code">Copy</button></div></label>
         <label>Results link<div class="copy-row"><input readonly id="results-url" value="{{ results_url }}"><button class="secondary" type="button" data-copy="results-url">Copy</button></div></label>
         {% if form.visibility != 'public' %}<p class="muted small">The results link is restricted by the selected visibility setting.</p>{% endif %}
         <p class="muted small">Paste the iframe into an HTML block on your website. Adjust its height to fit your questions. HTTPS websites require an HTTPS embed URL.</p>

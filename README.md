@@ -1,122 +1,140 @@
 # Otherlist
 
-**A place for every list.**
+Self-hosted polls and surveys with shareable links, embeddable forms and private response management.
 
-Otherlist is a self-hosted publishing platform for curated lists and articles. Publish alternatives to popular products or share recommendations about any subject. Every published collection has its own page and shareable URL.
+Otherlist is free and open source software. It runs on your own infrastructure, without paid APIs or external analytics.
 
-> [!NOTE]
-> Otherlist is in early development. The administrator workflow is intended for trusted private-network evaluation, not a production public deployment.
-
-## Collection types
-
-| Type | Example |
-| --- | --- |
-| Standard | Books Worth Reading Twice |
-| Alternatives | Beyond Google Photos |
-
-Each entry has a name, with optional URL and notes. Collections have a title, description, optional article text and a cover.
+> **Development preview:** Otherlist is being reworked into a polling and survey platform. The previous Rust collection prototype is preserved in Git history. Do not expose an unconfigured instance publicly.
 
 ## Features
 
-- Magazine-style 16:9 grid cards and compact list view.
-- Public collection pages with search and type filters.
-- Six editable example collections seeded once in PostgreSQL.
-- Administrator login with Argon2id passwords and expiring server-side sessions.
-- Collection editor with plain-text articles, draft and publishing controls.
-- Browser-local guest bookmarks and PostgreSQL-backed signed-in bookmarks.
-- Light and dark themes with a moon/sun toggle.
-- Responsive layouts and Tabler-based SVG icons.
+| Feature | Polls | Surveys |
+| --- | :---: | :---: |
+| Single choice | ✓ | ✓ |
+| Multiple choice | ✓ | ✓ |
+| Written responses | | ✓ |
+| Ratings (1–5) | | ✓ |
+| Multiple questions | | ✓ |
+| Anonymous responses | ✓ | ✓ |
+| Shareable public link | ✓ | ✓ |
+| HTML iframe embed | ✓ | ✓ |
+| Scheduled closing | ✓ | ✓ |
+| Results visibility controls | ✓ | ✓ |
+| CSV export | ✓ | ✓ |
 
-## Self-hosting
+The visual builder supports adding, removing and reordering questions. Published links remain stable, and question definitions cannot change after responses are collected.
 
-The application and PostgreSQL run as separate containers. The database is not exposed on a host port. For a new deployment, clone the repository and set credentials in a local `.env` file:
+## Quick start
 
-```dotenv
-OTHERLIST_DB_PASSWORD=replace-with-a-strong-random-database-password
-OTHERLIST_INITIAL_PASSWORD=replace-with-a-strong-initial-password
-OTHERLIST_HOST_IP=127.0.0.1
-OTHERLIST_HOST_PORT=8095
-OTHERLIST_SECURE_COOKIES=0
-```
+Requires Docker and Docker Compose.
 
-The initial administrator is `otherlist`. If no initial password is specified, the temporary password is `otherlist` and must be changed on first login. All replacement passwords require at least 10 characters. Set a unique initial password before exposing the service. Set `OTHERLIST_SECURE_COOKIES=1` behind an HTTPS reverse proxy. Use a trusted network during development.
-
-### Prebuilt image (Linux amd64)
-
-After the matching image is published:
-
-```bash
+```sh
 git clone https://github.com/ItsNoted/otherlist.git
 cd otherlist
+cp .env.example .env
 docker compose -f compose.image.yaml pull
 docker compose -f compose.image.yaml up -d --no-build
 ```
 
-Open `http://<server-ip>:8095/login`. Change the initial password, then visit `/admin`.
+Open `http://YOUR-SERVER-IP:8095/admin/`.
 
-For updates:
+The initial administrator is `otherlist` with temporary password `otherlist` unless overridden in `.env`. The first login requires a new password of at least 10 characters.
 
-```bash
+Before public deployment, set a unique initial password and database password, use HTTPS, configure `OTHERLIST_PUBLIC_URL` and enable `OTHERLIST_SECURE_COOKIES=1`. Only the application port is exposed. PostgreSQL stays on the internal Docker network.
+
+### Updating
+
+```sh
 git pull --ff-only
 docker compose -f compose.image.yaml pull
 docker compose -f compose.image.yaml up -d --no-build
 ```
 
-PostgreSQL uses the named volume `otherlist-postgres`. Existing SQLite preview volumes are not migrated or deleted; they contained no editable collections. Do not remove volumes to update. The first PostgreSQL start seeds the six examples. A deleted example will not reappear on restart.
+Forms and responses are stored in the `otherlist-forms-postgres` volume. The old Rust prototype database uses a different volume and is not modified or migrated.
 
-### Rapid design preview
+### Embedding
 
-Mount frontend files from the checkout:
+Create a form, set its status to **Open**, then open **Share & embed**.
 
-```bash
-docker compose -f compose.image.yaml -f compose.preview.yaml up -d --no-build
+```html
+<iframe
+  src="https://polls.example.com/embed/example-poll"
+  title="Example poll"
+  width="100%"
+  height="520"
+  loading="lazy"
+  style="border:0"
+></iframe>
 ```
 
-After this one-time setup, edit or pull the HTML templates, CSS and JavaScript and refresh the browser. Runtime MiniJinja templates do not require Rust compilation. Backend changes still require an updated image.
+Use an HTML block in a blog or website editor. Adjust the height for longer surveys. Public pages and embeds use the same responses. The embed does not require third-party cookies. Public results contain aggregate counts, not written answers.
 
-### Build from source
+### Duplicate responses
 
-```bash
-docker compose up -d --build
-```
+Optional duplicate protection uses a per-form keyed hash of the connecting IP address; raw IPs are not stored by the application. It is not a guarantee of one vote per person. Shared networks and reverse proxies may appear as a single address. Disable the option for these deployments until trusted-proxy configuration is available. Reverse proxy access logs are separate from the application's database.
 
-## Technology stack
+## Development
+
+Otherlist uses the **PFPJ** stack.
 
 | Component | Technology |
 | --- | --- |
-| Backend | Rust / Axum / Tokio |
-| Database | PostgreSQL / SQLx |
-| Templates | MiniJinja at runtime |
-| Frontend | HTML, CSS and vanilla JavaScript |
-| Authentication | Argon2id and server-side sessions |
-| Deployment | Docker Compose / GHCR |
+| Application | Python 3.12 |
+| Web framework | Flask |
+| Database | PostgreSQL |
+| Templates | Jinja2 |
+| Database driver | Psycopg 3 |
+| Server | Gunicorn |
+| Frontend | HTML, CSS and JavaScript |
 
-## Development roadmap
+For local development, build once and mount the source files:
 
-- [x] Rust application foundation
-- [x] Editorial grid and list views
-- [x] Initial PostgreSQL schema and seeded collections
-- [x] Administrator login and first-password change
-- [x] Collection editor and publishing workflow
-- [x] Database-backed signed-in bookmarks
-- [ ] Rich-text editor and image uploads
-- [ ] Public user registration and account management
-- [ ] Categories, tags and expanded search
-- [ ] Administration and moderation tools
-- [ ] Import and export
-- [ ] Production security review and first release
-- [ ] Voting (later release)
+```sh
+docker compose -f compose.yaml -f compose.preview.yaml up -d --build
+```
 
-## Native development
+Afterward, templates and static assets update with a browser refresh. Python changes reload the development worker automatically. Rebuild only when dependencies or the Dockerfile change. Restart after database migrations to initialize the new schema.
 
-Start a local PostgreSQL instance and set `DATABASE_URL` to its connection URL. Run `cargo run` with a current stable Rust toolchain. The default bind address is `127.0.0.1:8080`.
+Run tests against a dedicated PostgreSQL test database:
 
-Run `cargo test --locked` against a dedicated PostgreSQL test instance with a role permitted to create test databases. The tests create isolated databases.
+```sh
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements-dev.txt
+export OTHERLIST_TEST_DATABASE_URL=postgresql://user:password@localhost/test_db
+pytest
+```
 
-## Contributing
+Integration tests create and remove isolated schemas. CI runs tests before building the container and publishes the exact image that passed smoke tests, without rebuilding it.
 
-Suggestions and feedback are welcome through [GitHub Issues](https://github.com/ItsNoted/otherlist/issues).
+## Project structure
+
+```text
+otherlist/
+  __init__.py       Application factory
+  admin.py          Form management and exports
+  auth.py           Administrator authentication
+  db.py             PostgreSQL and migrations
+  forms.py          Validation and aggregation
+  public.py         Public forms, embeds and results
+  static/           CSS and JavaScript
+  templates/        Jinja2 templates
+migrations/         Versioned SQL
+tests/              Unit and integration tests
+.github/workflows/  CI and image publishing
+```
+
+## Roadmap
+
+- [x] Poll and survey builder
+- [x] Standalone links and iframe embeds
+- [x] Response management and CSV export
+- [x] Draft, open and closed states
+- [ ] Custom branding and embed themes
+- [ ] Password-protected forms
+- [ ] Configurable trusted proxies
+- [ ] Public launch security review
 
 ## License
 
-Otherlist is released under the [MIT License](LICENSE). See [icon attribution](NOTICE-icons.md).
+[MIT](LICENSE)

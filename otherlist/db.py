@@ -11,13 +11,15 @@ from werkzeug.security import generate_password_hash
 
 
 def connect(autocommit=True):
+    options = {"row_factory": dict_row, "autocommit": autocommit, "connect_timeout": 10}
+    if os.environ.get("DATABASE_URL"):
+        return psycopg.connect(os.environ["DATABASE_URL"], **options)
     return psycopg.connect(
-        os.environ.get(
-            "DATABASE_URL",
-            "postgresql://otherlist:otherlist-local-db-password@localhost/otherlist",
-        ),
-        row_factory=dict_row,
-        autocommit=autocommit,
+        host=os.environ.get("POSTGRES_HOST", "localhost"),
+        dbname=os.environ.get("POSTGRES_DB", "otherlist"),
+        user=os.environ.get("POSTGRES_USER", "otherlist"),
+        password=os.environ.get("POSTGRES_PASSWORD", "otherlist-local-db-password"),
+        **options,
     )
 
 

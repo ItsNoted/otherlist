@@ -2,6 +2,7 @@
 
 import csv
 import io
+from html import escape
 import json
 
 from flask import (
@@ -108,7 +109,12 @@ def share(form_id):
     public_url = base + url_for("public.respond", slug=form["slug"])
     embed_url = base + url_for("public.embed", slug=form["slug"])
     results_url = base + url_for("public.results", slug=form["slug"])
-    return render_template("share.html", form=form, public_url=public_url, embed_url=embed_url, results_url=results_url)
+    embed_code = (
+        f'<iframe src="{escape(embed_url, quote=True)}" '
+        f'title="{escape(form["title"], quote=True)}" width="100%" height="520" '
+        'loading="lazy" style="border:0"></iframe>'
+    )
+    return render_template("share.html", form=form, public_url=public_url, embed_url=embed_url, results_url=results_url, embed_code=embed_code)
 
 
 @bp.get("/<int:form_id>/results")
