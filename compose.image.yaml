@@ -9,10 +9,16 @@ services:
       POSTGRES_DB: otherlist
       POSTGRES_PASSWORD: ${OTHERLIST_DB_PASSWORD:-otherlist-local-db-password}
       OTHERLIST_INITIAL_PASSWORD: ${OTHERLIST_INITIAL_PASSWORD:-otherlist}
+      OTHERLIST_PUBLIC_URL: ${OTHERLIST_PUBLIC_URL:-}
       OTHERLIST_SECURE_COOKIES: ${OTHERLIST_SECURE_COOKIES:-0}
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
     restart: unless-stopped
   db:
     image: postgres:17-alpine
@@ -21,7 +27,7 @@ services:
       POSTGRES_DB: otherlist
       POSTGRES_PASSWORD: ${OTHERLIST_DB_PASSWORD:-otherlist-local-db-password}
     volumes:
-      - otherlist-postgres:/var/lib/postgresql/data
+      - otherlist-forms-postgres:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U otherlist -d otherlist"]
       interval: 5s
@@ -29,4 +35,4 @@ services:
       retries: 20
     restart: unless-stopped
 volumes:
-  otherlist-postgres:
+  otherlist-forms-postgres:

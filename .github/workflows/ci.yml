@@ -9,7 +9,7 @@ concurrency:
   group: otherlist-ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  rust:
+  tests:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -24,18 +24,25 @@ jobs:
           --health-cmd "pg_isready -h 127.0.0.1 -U otherlist -d otherlist"
           --health-interval 5s --health-timeout 3s --health-retries 20
     env:
-      DATABASE_URL: postgres://otherlist:otherlist-test@localhost:5432/otherlist
+      OTHERLIST_TEST_DATABASE_URL: postgresql://otherlist:otherlist-test@localhost:5432/otherlist
     steps:
       - uses: actions/checkout@v4
-      - run: rustup update stable && rustup default stable
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo test --locked
-      - run: cargo clippy --locked --all-targets
-      - run: node --check assets/theme.js
-      - run: node --check assets/collections.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m compileall -q otherlist tests wsgi.py
+      - run: pytest -q
+      - run: for file in otherlist/static/*.js; do node --check "$file"; done
+
   container:
-    needs: rust
+    needs: tests
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -44,51 +51,32 @@ jobs:
           context: .
           load: true
           tags: otherlist:ci
-          cache-from: type=gha,scope=otherlist-ci
-          cache-to: type=gha,scope=otherlist-ci,mode=max,ignore-error=true
-      - run: |
-          docker network create otherlist-test
-          trap 'docker logs otherlist || true; docker logs otherlist-db || true; docker rm -f otherlist otherlist-db || true; docker network rm otherlist-test || true' EXIT
-          docker run -d --name otherlist-db --network otherlist-test -e POSTGRES_USER=otherlist -e POSTGRES_PASSWORD=otherlist-test -e POSTGRES_DB=otherlist postgres:17-alpine
-          for i in $(seq 1 60); do docker exec otherlist-db pg_isready -h 127.0.0.1 -U otherlist -d otherlist && break; sleep 1; done
-          docker exec otherlist-db pg_isready -h 127.0.0.1 -U otherlist -d otherlist
-          docker run -d --name otherlist --network otherlist-test -e POSTGRES_HOST=otherlist-db -e POSTGRES_PASSWORD=otherlist-test -p 127.0.0.1:8080:8080 otherlist:ci
-          for i in $(seq 1 60); do
-            if curl -fsS --max-time 3 http://127.0.0.1:8080/healthz; then break; fi
-            test "$(docker inspect -f '{{.State.Running}}' otherlist)" = true
-            sleep 1
-          done
-          curl -fsS --max-time 3 http://127.0.0.1:8080/healthz
-          curl -fsS http://127.0.0.1:8080/ | grep -F 'Beyond Google Photos'
-          curl -fsS http://127.0.0.1:8080/login | grep -F 'Sign in'
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/admin)" = 303
-          curl -fsS http://127.0.0.1:8080/assets/app.css | grep -F 'prefers-color-scheme'
-
-  publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [rust, container]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: linux/amd64
-          push: true
-          tags: |
-            ghcr.io/itsnoted/otherlist:latest
-            ghcr.io/itsnoted/otherlist:sha-${{ github.sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/ItsNoted/otherlist
             org.opencontainers.image.licenses=MIT
             org.opencontainers.image.revision=${{ github.sha }}
-          cache-from: type=gha,scope=otherlist-ci
+          cache-from: type=gha,scope=otherlist-python
+          cache-to: type=gha,scope=otherlist-python,mode=max,ignore-error=true
+      - name: Smoke test the built image
+        env:
+          OTHERLIST_IMAGE: otherlist:ci
+          OTHERLIST_HOST_IP: 127.0.0.1
+        run: |
+          trap 'docker compose -f compose.image.yaml logs; docker compose -f compose.image.yaml down -v' EXIT
+          docker compose -f compose.image.yaml up -d --no-build --wait --wait-timeout 90
+          curl -fsS http://127.0.0.1:8095/healthz
+          curl -fsS http://127.0.0.1:8095/login | grep -F 'Sign in'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8095/admin/)" = 302
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker tag otherlist:ci ghcr.io/itsnoted/otherlist:latest
+          docker tag otherlist:ci ghcr.io/itsnoted/otherlist:sha-${GITHUB_SHA}
+          docker push ghcr.io/itsnoted/otherlist:sha-${GITHUB_SHA}
+          docker push ghcr.io/itsnoted/otherlist:latest

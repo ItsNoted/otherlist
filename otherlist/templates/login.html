@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Otherlist{% endblock %}
+{% block content %}
+<main class="auth-shell panel">
+    <h1>Sign in</h1>
+    <p class="muted">Manage your polls and surveys.</p>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="stack">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label>Username<input name="username" autocomplete="username" required autofocus></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary">Sign in</button>
+    </form>
+</main>
+{% endblock %}

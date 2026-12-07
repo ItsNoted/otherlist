@@ -1,5 +1,9 @@
 services:
   otherlist:
+    environment:
+      OTHERLIST_DEV: "1"
     volumes:
-      - ./assets:/app/assets:ro
-      - ./templates:/app/templates:ro
+      - ./otherlist:/app/otherlist:ro
+      - ./migrations:/app/migrations:ro
+      - ./wsgi.py:/app/wsgi.py:ro
+    command: ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--threads", "4", "--reload", "--access-logfile", "-", "wsgi:app"]

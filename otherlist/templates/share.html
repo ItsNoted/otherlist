@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Share · {{ form.title }}{% endblock %}
+{% block content %}
+<main class="shell page share-page">
+    <a class="back" href="{{ url_for('admin.index') }}">← Dashboard</a>
+    <div class="page-heading"><div><p class="eyebrow">SHARE &amp; EMBED</p><h1>{{ form.title }}</h1></div><a class="secondary" href="{{ url_for('admin.edit', form_id=form.id) }}">Edit form</a></div>
+    {% if form.status == 'draft' %}
+    <p class="notice">This form is a draft. Set its status to Open before sharing.</p>
+    {% endif %}
+    <section class="panel stack">
+        <label>Direct link<div class="copy-row"><input readonly id="public-url" value="{{ public_url }}"><button class="secondary" type="button" data-copy="public-url">Copy</button></div></label>
+        <label>HTML embed<div class="copy-row"><textarea readonly id="embed-code" rows="4">{{ embed_code }}</textarea><button class="secondary" type="button" data-copy="embed-code">Copy</button></div></label>
+        <label>Results link<div class="copy-row"><input readonly id="results-url" value="{{ results_url }}"><button class="secondary" type="button" data-copy="results-url">Copy</button></div></label>
+        {% if form.visibility != 'public' %}<p class="muted small">The results link is restricted by the selected visibility setting.</p>{% endif %}
+        <p class="muted small">Paste the iframe into an HTML block on your website. Adjust its height to fit your questions. HTTPS websites require an HTTPS embed URL.</p>
+        {% if form.status != 'draft' %}<a class="primary" href="{{ public_url }}" target="_blank" rel="noopener">Open public page</a>{% endif %}
+    </section>
+</main>
+{% endblock %}
