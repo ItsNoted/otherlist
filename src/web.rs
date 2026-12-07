@@ -329,7 +329,14 @@ mod tests {
         assert_eq!(request(&app,"POST","/admin/collections/save",&new_cookie,&submit(&id,"published","Plain entry\nLinked | https://example.com | Notes","Standard")).await.status(),StatusCode::SEE_OTHER);
         let response=request(&app,"GET","/collections/test-collection","","").await;
         assert_eq!(response.status(),StatusCode::OK);
-        let body=html(response).await;assert!(body.contains("Article text"));assert!(body.contains("https://example.com"));assert!(body.contains("Notes"));
+        let body=html(response).await;
+        assert!(body.contains("Article text"));
+        // MiniJinja HTML-escapes forward slashes in attribute values.
+        let decoded=body.replace("&#x2f;","/").replace("&#x2F;","/").replace("&#47;","/");
+        assert!(decoded.contains("href=\"https://example.com\""), "Missing rendered entry link: {body}");
+        assert!(body.contains("Notes"));
+        let stored_url=sqlx::query_scalar::<_,String>("SELECT e.url FROM entries e JOIN collections c ON c.id=e.collection_id WHERE c.slug='test-collection' AND e.name='Linked'").fetch_one(&pool).await.unwrap();
+        assert_eq!(stored_url,"https://example.com");
         assert_eq!(request(&app,"POST","/bookmarks/test-collection",&new_cookie,&encode(&[("csrf","bad"),("saved","true")])).await.status(),StatusCode::FORBIDDEN);
         assert_eq!(request(&app,"POST","/bookmarks/test-collection",&new_cookie,&encode(&[("csrf",&csrf),("saved","true")])).await.status(),StatusCode::OK);
         assert_eq!(sqlx::query_scalar::<_,i64>("SELECT count(*) FROM bookmarks").fetch_one(&pool).await.unwrap(),1);
