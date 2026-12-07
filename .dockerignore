@@ -2,3 +2,7 @@ target
 data
 .git
 .env
+.github
+README.md
+NOTICE-icons.md
+compose*.yaml

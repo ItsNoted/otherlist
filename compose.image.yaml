@@ -1,0 +1,10 @@
+services:
+  otherlist:
+    image: ${OTHERLIST_IMAGE:-ghcr.io/itsnoted/otherlist:latest}
+    ports:
+      - "${OTHERLIST_HOST_IP:-0.0.0.0}:${OTHERLIST_HOST_PORT:-8095}:8080"
+    volumes:
+      - otherlist-data:/data
+    restart: unless-stopped
+volumes:
+  otherlist-data:

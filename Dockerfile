@@ -9,7 +9,10 @@ RUN cargo chef prepare --recipe-path recipe.json
 FROM chef AS build
 COPY --from=planner /app/recipe.json recipe.json
 RUN cargo chef cook --release --locked --recipe-path recipe.json
-COPY . .
+COPY Cargo.toml Cargo.lock ./
+COPY src src
+COPY templates templates
+COPY migrations migrations
 RUN cargo build --locked --release
 
 FROM debian:bookworm-slim
@@ -17,8 +20,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && groupadd --gid 10001 otherlist && useradd --uid 10001 --gid 10001 --no-create-home otherlist \
     && mkdir /data && chown otherlist:otherlist /data
 COPY --from=build /app/target/release/otherlist /usr/local/bin/otherlist
+COPY assets /app/assets
 USER 10001:10001
-ENV OTHERLIST_BIND=0.0.0.0:8080 OTHERLIST_DATA_DIR=/data
+ENV OTHERLIST_BIND=0.0.0.0:8080 OTHERLIST_DATA_DIR=/data OTHERLIST_ASSET_DIR=/app/assets
 EXPOSE 8080
 VOLUME ["/data"]
 ENTRYPOINT ["otherlist"]
