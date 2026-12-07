@@ -21,7 +21,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U otherlist -d otherlist"
+          --health-cmd "pg_isready -h 127.0.0.1 -U otherlist -d otherlist"
           --health-interval 5s --health-timeout 3s --health-retries 20
     env:
       DATABASE_URL: postgres://otherlist:otherlist-test@localhost:5432/otherlist
@@ -34,6 +34,7 @@ jobs:
       - run: node --check assets/theme.js
       - run: node --check assets/collections.js
   container:
+    needs: rust
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,11 +48,17 @@ jobs:
           cache-to: type=gha,scope=otherlist-ci,mode=max,ignore-error=true
       - run: |
           docker network create otherlist-test
-          trap 'docker logs otherlist || true; docker rm -f otherlist otherlist-db || true; docker network rm otherlist-test || true' EXIT
+          trap 'docker logs otherlist || true; docker logs otherlist-db || true; docker rm -f otherlist otherlist-db || true; docker network rm otherlist-test || true' EXIT
           docker run -d --name otherlist-db --network otherlist-test -e POSTGRES_USER=otherlist -e POSTGRES_PASSWORD=otherlist-test -e POSTGRES_DB=otherlist postgres:17-alpine
-          for i in $(seq 1 30); do docker exec otherlist-db pg_isready -U otherlist -d otherlist && break; sleep 1; done
+          for i in $(seq 1 60); do docker exec otherlist-db pg_isready -h 127.0.0.1 -U otherlist -d otherlist && break; sleep 1; done
+          docker exec otherlist-db pg_isready -h 127.0.0.1 -U otherlist -d otherlist
           docker run -d --name otherlist --network otherlist-test -e POSTGRES_HOST=otherlist-db -e POSTGRES_PASSWORD=otherlist-test -p 127.0.0.1:8080:8080 otherlist:ci
-          curl --retry 30 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/healthz
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8080/healthz; then break; fi
+            test "$(docker inspect -f '{{.State.Running}}' otherlist)" = true
+            sleep 1
+          done
+          curl -fsS --max-time 3 http://127.0.0.1:8080/healthz
           curl -fsS http://127.0.0.1:8080/ | grep -F 'Beyond Google Photos'
           curl -fsS http://127.0.0.1:8080/login | grep -F 'Sign in'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/admin)" = 303
